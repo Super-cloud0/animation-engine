@@ -111,12 +111,12 @@ vec3 beanFace(vec2 p,vec3 c,float who){
     vec3 eyeInk=palette[slot+7], lips=palette[slot+8];
     vec2 e=q-vec2(.148,-.014);
     bool worried=mood==2||mood==6||mood==7;
-    if(mood==7){
+    if(mood==7||who==18.){
         float b=exp(-sq((q.x-.27)*6.)-sq((q.y+.11)*11.));
-        c=mix(c,palette[slot+6],.8*b);
+        c=mix(c,palette[slot+6],(mood==7?.8:.45)*b);
         if(b>.4&&q.y<-.05&&q.y>-.19&&abs(fract((q.x+.6*q.y)*26.)-.5)<.1)c=mix(c,eyeInk,.45);
     }
-    float slope=worried?-.38:mood==4?.43:who==18.?.04:.19;
+    float slope=worried?-.38:mood==4?.43:who==18.?-.22:.19;
     if(bar(e,vec2(-.076,.125-.076*slope),vec2(.074,.125+.074*slope))<.015)c=eyeInk;
     if(mood==5||mood==3){
         if(abs((mood==3?abs(e.y):e.y)-.018+.46*e.x)<.014&&abs(e.x)<.07)c=eyeInk;
@@ -197,11 +197,10 @@ vec3 beanClothes(float who){
     }
     if(who==16.&&(Q.y<.122||Q.y>.9))base=trim;
     if(who==18.){
-        // cardigan with a sailor-style collar and buttons
-        if(Q.z>0.&&Q.y>.8&&abs(Q.x)<.26-.6*(Q.y-.8))base=trim;
-        if(Q.z>0.&&abs(Q.x)<.012&&Q.y>.2&&Q.y<.78)base=ink;
-        if(Q.z>0.&&abs(Q.x-.05)<.02&&abs(fract(Q.y*7.)-.5)<.06&&Q.y>.25&&Q.y<.75)base=trim;
-        if(Q.y<.36)base=palette[slot+5]*(.85+.15*step(0.,sin(Q.x*40.)));
+        // knit sweater with ribbed collar, cuffs and hem over a pleated skirt
+        base*=.92+.08*step(0.,sin(Q.x*95.+Q.z*95.));
+        if(Q.y>.93||(Q.y>.36&&Q.y<.44))base*=.82+.1*step(0.,sin(Q.x*150.+Q.z*150.));
+        if(Q.y<.36)base=trim*(.8+.2*step(0.,sin(atan(Q.x,Q.z)*14.)));
     }
     if(who==17.){
         // open jacket over a white tee

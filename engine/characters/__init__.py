@@ -255,23 +255,26 @@ def pose(
     elif who == 16:
         pass
     elif who == 18:
-        # Long-haired girl: cap, straight bangs, hair falling behind to the shoulders, side locks, a bow.
+        # Ponytail girl: cap, diagonal fringe, chin-length side locks, high ponytail with a bow.
         _hair(m, head, H, who, slot)
-        m.ball(h(0, 0.36, -0.06), (0.5, 0.2, 0.47), 6, slot, H, 33, 17)
-        m.ball(h(0, -0.02, -0.17), (0.56, 0.48, 0.38), 6, slot, H, 33, 17)
-        m.ball(h(0, -0.40, -0.21), (0.50, 0.36, 0.30), 6, slot, H, 33, 17)
-        m.ball(h(0, -0.68, -0.22), (0.40, 0.22, 0.24), 6, slot, H, 25, 13)
-        for j in range(8):
-            x0 = -0.31 + j * 0.088
-            m.shape(h(x0, 0.4, 0.37), [0.085, 0.08, 0.06, 0.03, 0.004],
-                    [0, 0.06, 0.13, 0.2, 0.23], 6, slot, align(H @ unit(V(0.25, -1.0, 0.3))), 11)
+        m.ball(h(0, 0.34, -0.05), (0.5, 0.22, 0.48), 6, slot, H, 33, 17)
+        for j in range(5):
+            x0 = -0.36 + j * 0.13
+            m.shape(h(x0, 0.43 - 0.02 * j, 0.33), [0.1, 0.095, 0.07, 0.03, 0.004],
+                    [0, 0.07, 0.17, 0.27, 0.31], 6, slot, align(H @ unit(V(0.75, -0.62, 0.3))), 11)
         for d in (-1, 1):
-            m.shape(h(d * 0.45, -0.02, 0.1), [0.075, 0.072, 0.062, 0.04, 0.004],
-                    [0, 0.28, 0.6, 0.85, 0.94], 6, slot, align(H @ unit(V(d * 0.05, -1.0, 0.08))), 13)
-        bow = h(0.34, 0.46, 0.2)
+            m.shape(h(d * 0.44, 0.16, 0.16), [0.09, 0.086, 0.07, 0.04, 0.004],
+                    [0, 0.16, 0.34, 0.48, 0.54], 6, slot, align(H @ unit(V(d * 0.12, -1.0, 0.1))), 13)
+        base = h(0.3, 0.44, -0.22)
+        top = base + H @ V(0.2, 0.2, -0.08)
+        m.shape(base, [0.13, 0.14, 0.13, 0.11], [0, 0.1, 0.2, 0.3], 6, slot, align(top - base), 13)
+        m.ball(top, 0.12, 6, slot, H, 15, 10)
+        m.shape(top, [0.13, 0.125, 0.105, 0.07, 0.035, 0.004], [0, 0.15, 0.32, 0.48, 0.6, 0.66], 6, slot,
+                align(H @ unit(V(0.45, -1.0, -0.35))), 13)
+        bow = base + H @ V(0.02, 0.1, 0.06)
         for d in (-1, 1):
-            m.ball(bow + H @ V(d * 0.09, 0.0, 0.0), (0.1, 0.065, 0.045), 7, slot, H @ roll(d * 0.35), 15, 10)
-        m.ball(bow, 0.04, 7, slot, H, 11, 8)
+            m.ball(bow + H @ V(d * 0.1, 0.0, 0.0), (0.11, 0.07, 0.05), 7, slot, H @ roll(d * 0.35), 15, 10)
+        m.ball(bow, 0.045, 7, slot, H, 11, 8)
     elif who == 17:
         # Anime-style hair: full cap, a fringe swept to one side and spiky crown.
         _hair(m, head, H, who, slot)
