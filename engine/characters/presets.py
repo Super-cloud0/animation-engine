@@ -18,8 +18,10 @@ _STYLES = (
     "knit",
     "swept",
     "plain",
+    "idol",
+    "idolf",
 )
-_EXPRESSIONS = ("neutral", "smile", "surprised", "squint", "determined", "blink", "sad")
+_EXPRESSIONS = ("neutral", "smile", "surprised", "squint", "determined", "blink", "sad", "blush")
 
 
 @dataclass(frozen=True)

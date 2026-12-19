@@ -110,21 +110,28 @@ vec3 beanFace(vec2 p,vec3 c,float who){
     vec2 q=vec2(abs(p.x),p.y);
     vec3 eyeInk=palette[slot+7], lips=palette[slot+8];
     vec2 e=q-vec2(.148,-.014);
-    bool worried=mood==2||mood==6;
-    float slope=worried?-.38:mood==4?.43:.19;
+    bool worried=mood==2||mood==6||mood==7;
+    if(mood==7){
+        float b=exp(-sq((q.x-.27)*6.)-sq((q.y+.11)*11.));
+        c=mix(c,palette[slot+6],.8*b);
+        if(b>.4&&q.y<-.05&&q.y>-.19&&abs(fract((q.x+.6*q.y)*26.)-.5)<.1)c=mix(c,eyeInk,.45);
+    }
+    float slope=worried?-.38:mood==4?.43:who==18.?.04:.19;
     if(bar(e,vec2(-.076,.125-.076*slope),vec2(.074,.125+.074*slope))<.015)c=eyeInk;
     if(mood==5||mood==3){
         if(abs((mood==3?abs(e.y):e.y)-.018+.46*e.x)<.014&&abs(e.x)<.07)c=eyeInk;
     }else{
         float d=length(e*vec2(1.,.91));
-        if(worried||who==14.||who==15.){
-            if(d<.094)c=eyeInk;
-            if(d<.071)c=vec3(1.);
+        if(worried||who==14.||who==15.||who==17.||who==18.){
+            if(d<(who>=17.?.102:.094))c=eyeInk;
+            if(d<(who>=17.?.08:.071))c=vec3(1.);
         }
-        vec2 pupil=e+vec2(.011*side,.008);
+        vec2 pupil=e+(mood==7?vec2(-.032*side,.022):vec2(.011*side,.008));
         if(length(pupil*vec2(1.,.78))<.047)c=eyeInk;
         if(length(pupil-vec2(-.009*side,.024))<.014)c=vec3(1.);
-        if(mood==4||(!worried&&who!=16.)){
+        if(who>=17.&&length(pupil-vec2(.016*side,-.02))<.007)c=vec3(1.);
+        if(who==18.&&e.y>.02&&abs(e.x-.085)<.028&&abs(e.y-.05-.6*(e.x-.085))<.012)c=eyeInk;
+        if(mood==4||(!worried&&who!=16.&&who!=18.)){
             float y=e.y-.018-slope*e.x;
             if(y>0.&&d<.103)c=palette[slot+1];
             if(abs(y)<.014&&abs(e.x)<.093)c=eyeInk;
@@ -138,6 +145,8 @@ vec3 beanFace(vec2 p,vec3 c,float who){
     if(who==15.&&bar(p,vec2(.005,-.044),vec2(-.013,-.106))<.009)c=lips;
     if(mood==2||mood==3){
         if(length((p+vec2(0.,.199))*vec2(1.,.84))<.061)c=lips;
+    }else if(who==18.&&(mood==1||mood==5)){
+        if(abs(p.y+.17-2.6*q.x*q.x)<.012&&q.x<.075)c=lips;
     }else if(mood==1||mood==5){
         float y=p.y+.17-.065*p.x;
         if(who==14.){
@@ -146,7 +155,15 @@ vec3 beanFace(vec2 p,vec3 c,float who){
             if(q.x<.143&&y<.014&&y>4.65*q.x*q.x-.084)c=lips;
             if(y<-.009&&y>4.65*q.x*q.x-.059)c=vec3(1.);
         }
+    }else if(mood==7){
+        if(q.x<.095&&abs(p.y+.19-.014*sin(p.x*75.))<.011)c=lips;
     }else if(q.x<.087&&abs(p.y+.195+(mood==6?3.:0.)*q.x*q.x)<.012)c=lips;
+    if(mood==7){
+        vec2 s=p-vec2(.36,.2);
+        float drop=length(vec2(s.x,max(s.y,0.)*.55+min(s.y,0.)))-.034;
+        if(drop<.008)c=eyeInk;
+        if(drop<0.)c=vec3(.72,.9,1.);
+    }
     return c;
 }
 vec3 beanClothes(float who){
@@ -179,5 +196,23 @@ vec3 beanClothes(float who){
         if(Q.y<.15&&abs(Q.x)<.084&&Q.z>0.)base=trim;
     }
     if(who==16.&&(Q.y<.122||Q.y>.9))base=trim;
+    if(who==18.){
+        // cardigan with a sailor-style collar and buttons
+        if(Q.z>0.&&Q.y>.8&&abs(Q.x)<.26-.6*(Q.y-.8))base=trim;
+        if(Q.z>0.&&abs(Q.x)<.012&&Q.y>.2&&Q.y<.78)base=ink;
+        if(Q.z>0.&&abs(Q.x-.05)<.02&&abs(fract(Q.y*7.)-.5)<.06&&Q.y>.25&&Q.y<.75)base=trim;
+        if(Q.y<.36)base=palette[slot+5]*(.85+.15*step(0.,sin(Q.x*40.)));
+    }
+    if(who==17.){
+        // open jacket over a white tee
+        if(Q.z>0.&&Q.y>.16){
+            float gap=.11+.05*smoothstep(.6,.95,Q.y);
+            if(abs(Q.x)<gap)base=trim;
+            if(abs(abs(Q.x)-gap)<.014)base=ink;
+            if(Q.y>.86&&abs(Q.x)<gap+.07&&abs(Q.x)>gap)base=base*1.25;
+        }
+        if(Q.y<.14)base*=.72;
+        if(Q.z>0.&&abs(Q.x+.24)<.06&&abs(Q.y-.66)<.035)base*=.8;
+    }
     return base;
 }
