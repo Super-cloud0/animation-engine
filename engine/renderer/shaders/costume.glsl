@@ -130,7 +130,7 @@ vec3 beanFace(vec2 p,vec3 c,float who){
         if(length(pupil*vec2(1.,.78))<.047)c=eyeInk;
         if(length(pupil-vec2(-.009*side,.024))<.014)c=vec3(1.);
         if(who>=17.&&length(pupil-vec2(.016*side,-.02))<.007)c=vec3(1.);
-        if(who==18.&&e.y>.02&&abs(e.x-.085)<.028&&abs(e.y-.05-.6*(e.x-.085))<.012)c=eyeInk;
+        if(who==18.&&e.y>.0&&((abs(e.x-.088)<.03&&abs(e.y-.05-.7*(e.x-.088))<.014)||(abs(e.x-.06)<.02&&abs(e.y-.085-1.2*(e.x-.06))<.012)))c=eyeInk;
         if(mood==4||(!worried&&who!=16.&&who!=18.)){
             float y=e.y-.018-slope*e.x;
             if(y>0.&&d<.103)c=palette[slot+1];
@@ -146,7 +146,7 @@ vec3 beanFace(vec2 p,vec3 c,float who){
     if(mood==2||mood==3){
         if(length((p+vec2(0.,.199))*vec2(1.,.84))<.061)c=lips;
     }else if(who==18.&&(mood==1||mood==5)){
-        if(abs(p.y+.17-2.6*q.x*q.x)<.012&&q.x<.075)c=lips;
+        if(abs(p.y+.17-2.6*q.x*q.x)<.016&&q.x<.075)c=lips;
     }else if(mood==1||mood==5){
         float y=p.y+.17-.065*p.x;
         if(who==14.){
