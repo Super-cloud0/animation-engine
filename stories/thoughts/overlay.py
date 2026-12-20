@@ -6,9 +6,11 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, '.')
 from engine.camera import project
 
-spec = importlib.util.spec_from_file_location('sc', 'stories/thoughts/scene.py'); sc = importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
+import os as _os
+_scn = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'scene.py')
+spec = importlib.util.spec_from_file_location('sc', _scn); sc = importlib.util.module_from_spec(spec); spec.loader.exec_module(sc)
 scene = sc.scene
-FONT = 'engine/fonts/Fredoka.ttf'
+FONT = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))), 'engine', 'fonts', 'Fredoka.ttf')
 
 def head_world(name, t):
     return getattr(sc, 'head_pos')(name, t)
