@@ -76,9 +76,11 @@ def main():
             p.add_argument("--speed", type=float, default=1.0)
         elif cmd == "still":
             p.add_argument("--at", required=True, nargs="+", type=float)
+            p.add_argument("--wide", action="store_true")
         elif cmd == "render":
             p.add_argument("--quality", choices=sizes, default="draft")
             p.add_argument("--shot")
+            p.add_argument("--wide", action="store_true")
         else:
             p.add_argument("--video", type=Path)
     args = parser.parse_args()
@@ -140,7 +142,7 @@ def main():
         dest.mkdir(exist_ok=True, parents=True)
         if cmd == "render":
             frames = scene.frames(args.shot)
-        renderer = Renderer(scene, sizes[args.quality] if cmd == "render" else 540, words)
+        renderer = Renderer(scene, sizes[args.quality] if cmd == "render" else 540, words, wide=getattr(args, "wide", False))
         try:
             if cmd == "still":
                 for t in args.at:
@@ -150,7 +152,7 @@ def main():
                     im = renderer.draw(f, still=True)
                     save(dest / f"frame-{f:05}.png", im)
                     items.append(
-                        (f"{name} {t:g}s".strip(), cv.resize(im, (360, 640), interpolation=cv.INTER_AREA))
+                        (f"{name} {t:g}s".strip(), cv.resize(im, (640, 360) if im.shape[1] > im.shape[0] else (360, 640), interpolation=cv.INTER_AREA))
                     )
             elif cmd == "render":
                 render(renderer, folder / "voice.mp3", frames, dest / (args.quality + ".mp4"), cache)

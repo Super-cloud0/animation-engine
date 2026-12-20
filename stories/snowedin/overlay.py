@@ -10,6 +10,7 @@ import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, '.')
 from engine.camera import project
+import engine.camera as _cam
 
 import os as _os
 _scn = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'scene.py')
@@ -70,7 +71,7 @@ def label(d, x, y, s, t, bg=(255, 79, 154), fg=(255, 255, 255), a=1):
 EVENTS = getattr(sc, 'BUBBLES', [])
 
 def draw_frame(img, t):
-    Hd, Wd = img.shape[:2]; u = Wd / 540
+    Hd, Wd = img.shape[:2]; u = min(Wd, Hd) / 540
     pil = Image.new('RGBA', (Wd, Hd), (0, 0, 0, 0)); d = ImageDraw.Draw(pil)
     for ev in EVENTS:
         a0, a1 = ev['span']
@@ -101,6 +102,7 @@ def draw_frame(img, t):
 if __name__ == '__main__':
     src, dst, t0 = sys.argv[1], sys.argv[2], float(sys.argv[3])
     cap = cv2.VideoCapture(src); fps = cap.get(cv2.CAP_PROP_FPS); Wd = int(cap.get(3)); Hd = int(cap.get(4))
+    _cam.ASPECT = Hd / Wd
     ff = subprocess.Popen([_FF, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{Wd}x{Hd}', '-r', str(fps), '-i', '-',
                            '-i', src, '-map', '0:v', '-map', '1:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'copy', dst], stdin=subprocess.PIPE)
     i = 0

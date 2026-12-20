@@ -6,6 +6,8 @@ from scipy.spatial.transform import Rotation
 from ..core import roll, smooth, unit, up
 from ..lighting import SUNS
 
+ASPECT = 16 / 9   # output height/width; renderer sets 9/16 for landscape
+
 
 @dataclass
 class Shot:
@@ -45,7 +47,7 @@ def project(a):
     near, far = 0.06, 900
     proj = np.array(
         [
-            [16 / 9 / lens, 0, 0, 0],
+            [ASPECT / lens, 0, 0, 0],
             [0, 1 / lens, 0, 0],
             [0, 0, -(far + near) / (far - near), -2 * near * far / (far - near)],
             [0, 0, -1, 0],

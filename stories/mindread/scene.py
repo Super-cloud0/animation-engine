@@ -153,35 +153,84 @@ def head_pos(name, t):
     return np.array(base) + np.array([0, HEAD, 0.08])
 
 
+def idle(t, sp=1.0, amp=1.0, ph=0.0):
+    """Lively idle: weight shifts, head drift, breathing - keeps a standing character alive."""
+    return dict(turn=0.09 * amp * sin(t * 0.9 * sp + ph),
+                nod=0.045 * amp * sin(t * 1.3 * sp + ph + 1),
+                lean=0.03 * amp * sin(t * 0.7 * sp + ph + 2),
+                bob=0.03 * amp * sin(t * 1.15 * sp + ph))
+
+
 def animate(m, t):
     loc = where(t)
-    br = 0.04 * sin(t * 2.1)
     if loc == "cafe":
-        jump = 0.08 * max(0.0, 1 - abs(t - 29.3) / 0.3) if t < S2 else 0.0   # flinch when busted
-        lean_w = 0.12 if (S8 + 20) < t < END else 0.0                         # leans in to whisper at the very end
-        pose(m, t, ryu, RYU_C, yaw=0.75, turn=-0.1, nod=-0.04 + br * 0.3, bob=jump,
+        ir = idle(t, 1.0, 1.0, 0.0)
+        il = idle(t, 1.1, 1.0, 1.7)
+        # S1: flinch back when she answers his thought
+        flinch = max(0.0, 1 - abs(t - 29.3) / 0.45)
+        # S3: comedic fast panic head-turns
+        panic = 1.0 if (S3 < t < S4) else 0.0
+        # S4: looks down on the confession thought, then up
+        down = 1.0 if (S4 < t < S4 + 16) else 0.0
+        # S8 ending: leans in to whisper
+        whisper = max(0.0, min(1.0, (t - (S8 + 19)) / 1.2)) if t > S8 else 0.0
+        pose(m, t, ryu, RYU_C, yaw=0.75,
+             turn=ir["turn"] - 0.1 - 0.5 * flinch + panic * 0.33 * sin(t * 5.5),
+             nod=-0.04 + ir["nod"] + 0.22 * flinch + down * (-0.18) + panic * 0.05 * sin(t * 6),
+             lean=ir["lean"] + 0.22 * flinch - down * 0.1 + whisper * 0.2,
+             bob=ir["bob"] - 0.06 * flinch + panic * 0.03 * abs(sin(t * 7)),
              expression=ryu_face(t), id="ryu")
-        laugh = 1.0 if (S3 + 6 < t < S3 + 9) else 0.0
-        pose(m, t, lily, LILY_C, yaw=-0.75, turn=-0.1 - 0.12 * laugh, nod=-0.05 - 0.15 * laugh,
-             bob=laugh * 0.05 * abs(sin(t * 20)), lean=lean_w, expression=lily_face(t), id="lily")
+        laugh = 1.0 if (S3 + 5.5 < t < S3 + 9) else 0.0
+        leanin = 1.0 if (S4 + 16 < t < S5) else 0.0           # she leans in, moved
+        pose(m, t, lily, LILY_C, yaw=-0.75,
+             turn=il["turn"] - 0.1 - 0.12 * laugh + 0.12 * leanin,
+             nod=-0.05 + il["nod"] - 0.16 * laugh - 0.08 * leanin,
+             lean=il["lean"] + 0.1 * leanin,
+             bob=il["bob"] + laugh * 0.06 * abs(sin(t * 19)),
+             expression=lily_face(t), id="lily")
     elif loc == "void":
-        pose(m, t, ryu, RYU_V, yaw=0.25, turn=-0.1, nod=br * 0.4, expression=ryu_face(t), id="ryu")
-        pose(m, t, lily, LILY_V, yaw=-0.5, nod=-0.05, bob=0.03 * sin(t * 3), expression=lily_face(t), id="lily")
+        # Ryu spinning in panic in his own head
+        sway = 0.4 * sin((t - S2) * 1.6)
+        pose(m, t, ryu, RYU_V, yaw=0.25 + sway,
+             turn=-0.1 + 0.25 * sin((t - S2) * 2.3), nod=0.08 * sin((t - S2) * 3),
+             lean=0.08 * sin((t - S2) * 1.1), bob=0.04 * sin((t - S2) * 2),
+             expression=ryu_face(t), id="ryu")
+        il = idle(t, 1.3, 1.4, 0.5)
+        pose(m, t, lily, LILY_V, yaw=-0.5, turn=il["turn"], nod=-0.03 + il["nod"],
+             lean=il["lean"], bob=0.05 * sin(t * 3), expression=lily_face(t), id="lily")
         for i in range(14):
-            a = t * 1.4 + i * 2 * pi / 14
-            m.ball(V(VX + 1.3 * cos(a), 1.2 + 0.1 * i + 0.25 * sin(t * 3 + i), 1.3 * sin(a) - 0.8), 0.05, 46, n=8, m=6)
+            a = t * 1.6 + i * 2 * pi / 14
+            m.ball(V(VX + 1.3 * cos(a), 1.2 + 0.1 * i + 0.3 * sin(t * 3 + i), 1.3 * sin(a) - 0.8), 0.05, 46, n=8, m=6)
     else:  # street
-        turn_r = -0.15 if t >= S7 else 0.1                                    # Ryu turns to her at the confession
-        pose(m, t, ryu, RYU_ST, yaw=0.1, turn=turn_r, nod=-0.03 + br * 0.3, expression=ryu_face(t), id="ryu")
-        # Lily faces him most of the time; during the crisis (S6) she turns away, then turns back at S7
-        if S6 <= t < S7:
-            lyaw = 0.1 + min(1.0, (t - S6) / 1.2) * 1.4                       # turns away
-        elif t >= S7:
-            lyaw = -0.3 - min(1.0, (t - S7) / 1.0) * 0.1                      # turned back toward him
+        ir = idle(t, 0.9, 0.8, 0.0)
+        # S5 opening: they walk a few steps together, then settle
+        walking = S5 + 1.0 <= t < S5 + 1.0 + 3.2
+        if walking:
+            tw = t - (S5 + 1.0)
+            walk(m, tw, ryu, RYU_ST + V(0, 0, -1.6), yaw=0.0, stride=0.5, cadence=2.0,
+                 expression=ryu_face(t), id="ryu")
+            walk(m, tw, lily, LILY_ST + V(0, 0, -1.6), yaw=0.0, stride=0.5, cadence=2.0,
+                 expression=lily_face(t), id="lily")
         else:
-            lyaw = -0.2
-        lean = 0.1 if t >= S7 + 10 else 0.0
-        pose(m, t, lily, LILY_ST, yaw=lyaw, nod=-0.05, lean=lean, expression=lily_face(t), id="lily")
+            # after the walk they stand where it ended
+            rp = RYU_ST if t >= S5 + 4.2 or t < S5 + 1.0 else RYU_ST + V(0, 0, -1.6)
+            lp = LILY_ST if t >= S5 + 4.2 or t < S5 + 1.0 else LILY_ST + V(0, 0, -1.6)
+            slump = 1.0 if (S6 < t < S7) else 0.0                 # the fear: he slumps
+            turn_r = -0.15 if t >= S7 else 0.1
+            pose(m, t, ryu, rp, yaw=0.1,
+                 turn=ir["turn"] + turn_r, nod=-0.03 + ir["nod"] - 0.14 * slump,
+                 lean=ir["lean"] - 0.1 * slump, bob=ir["bob"],
+                 expression=ryu_face(t), id="ryu")
+            il = idle(t, 1.0, 0.8, 1.2)
+            if S6 <= t < S7:
+                lyaw = 0.1 + min(1.0, (t - S6) / 1.2) * 1.4       # turns away
+            elif t >= S7:
+                lyaw = -0.3 - min(1.0, (t - S7) / 1.0) * 0.1      # turned back
+            else:
+                lyaw = -0.2
+            lean_c = 0.12 if t >= S7 + 10 else 0.0
+            pose(m, t, lily, lp, yaw=lyaw, turn=il["turn"], nod=-0.05 + il["nod"],
+                 lean=il["lean"] + lean_c, bob=il["bob"], expression=lily_face(t), id="lily")
     if loc in ("street", "void"):
         m.air.snow(m.eye, t)
 
@@ -193,16 +242,16 @@ def face(name, t):
 
 def look(name, t, yaw, dist, side=0.0, dy=-0.1, fov=38, at=None, ft=None):
     f = rot(yaw) @ V(0, 0, 1)
-    s = rot(yaw) @ V(1, 0, 0)
+    sv = rot(yaw) @ V(1, 0, 0)
     p = face(name, ft if ft is not None else t)
-    return (at if at is not None else t, tuple(p + f * dist + s * side + V(0, dy, 0)), tuple(p), fov)
+    return (at if at is not None else t, tuple(p + f * dist + sv * side + V(0, dy, 0)), tuple(p), fov)
 
 
-def two(t, a, b, dist=5.2, fov=42, dy=-0.2, ft=None):
+def two(t, a, b, dist=5.2, fov=42, dy=-0.2, side=0.0, ft=None):
     tt = ft if ft is not None else t
     pa, pb = face(a, tt), face(b, tt)
     mid = (pa + pb) / 2
-    return (t, tuple(mid + V(0, dy, dist)), tuple(mid + V(0, -0.15, 0)), fov)
+    return (t, tuple(mid + V(side, dy, dist)), tuple(mid + V(0, -0.15, 0)), fov)
 
 
 def S(name, a, keys, light="noon", **kw):
@@ -210,30 +259,31 @@ def S(name, a, keys, light="noon", **kw):
                 sd=kw.get("sd", 0.25), fast=kw.get("fast", ()))
 
 
+# cameras MOVE within each shot (push-in / drift / slow orbit) so nothing sits still
 shots = [
-    # SCENE 1 - cafe: she arrives, then the thought she shouldn't have heard
-    S("s1a", S1, [two(S1, "ryu", "lily", dist=6.2, fov=46), two(20.0, "ryu", "lily", dist=5.2, fov=42)]),
-    S("s1b", 20.0, [look("lily", 20.0, -0.75, 3.6, -0.2, fov=36), look("lily", 29.0, -0.75, 3.2, -0.2, fov=34)]),
-    S("s1c", 29.0, [look("ryu", 29.0, 0.75, 3.3, 0.15, fov=36), look("ryu", S2, 0.75, 3.1, 0.15, fov=36, ft=S2 - 0.2)]),
-    # SCENE 2 - void: realization
-    S("s2", S2, [(S2, (VX + 0.3, 2.6, 5.0), (VX, 2.4, 0), 44), (S3, (VX + 0.2, 2.8, 3.2), (VX, 2.6, 0), 38)], light="alpine"),
-    # SCENE 3 - cafe: comedy panic, pizza, rule
-    S("s3a", S3, [look("ryu", S3, 0.75, 3.6, 0.2, fov=40), look("ryu", S3 + 9, 0.75, 3.3, 0.2, fov=43)]),
-    S("s3b", S3 + 9, [two(S3 + 9, "ryu", "lily", dist=5.6, fov=44), two(S4, "ryu", "lily", dist=5.2, fov=42, ft=S4 - 0.2)]),
-    # SCENE 4 - cafe: the real thought slips out
-    S("s4a", S4, [look("ryu", S4, 0.75, 3.8, 0.2, fov=38), look("ryu", S4 + 18, 0.75, 3.3, 0.2, fov=35)]),
-    S("s4b", S4 + 18, [look("lily", S4 + 18, -0.75, 3.4, -0.2, fov=35), look("lily", S5, -0.75, 3.1, -0.2, fov=34, ft=S5 - 0.2)]),
-    # SCENE 5 - street: the walk
-    S("s5a", S5, [two(S5, "ryu", "lily", dist=7.0, fov=46), two(S5 + 20, "ryu", "lily", dist=5.6, fov=42)], light="dusk"),
-    S("s5b", S5 + 20, [look("lily", S5 + 20, -0.3, 3.4, 0.0, fov=36), look("lily", S6, -0.3, 3.2, 0.0, fov=35, ft=S6 - 0.2)], light="dusk"),
-    # SCENE 6 - street: the fear, she turns away
-    S("s6", S6, [two(S6, "ryu", "lily", dist=6.0, fov=44), two(S7, "ryu", "lily", dist=6.6, fov=46, ft=S7 - 0.2)], light="dusk"),
-    # SCENE 7 - street: she turns back, confession
-    S("s7a", S7, [look("lily", S7, -0.35, 3.6, 0.0, fov=36), look("lily", S7 + 16, -0.35, 3.0, 0.0, fov=33)], light="dusk"),
-    S("s7b", S7 + 16, [look("ryu", S7 + 16, 0.1, 3.2, 0.0, fov=34), look("ryu", S8, 0.1, 3.0, 0.0, fov=33, ft=S8 - 0.2)], light="dusk"),
-    # SCENE 8 - cafe: resolution
-    S("s8a", S8, [two(S8, "ryu", "lily", dist=6.0, fov=44), two(S8 + 20, "ryu", "lily", dist=4.8, fov=40)]),
-    S("s8b", S8 + 20, [two(S8 + 20, "ryu", "lily", dist=4.6, fov=40), two(END, "ryu", "lily", dist=8.5, fov=48, dy=0.5)]),
+    # SCENE 1 - cafe: wide push-in, then singles with lateral drift
+    S("s1a", S1, [two(S1, "ryu", "lily", dist=7.0, fov=48, side=-1.2), two(20.0, "ryu", "lily", dist=5.2, fov=42, side=0.8)]),
+    S("s1b", 20.0, [look("lily", 20.0, -0.75, 4.0, -0.9, fov=37), look("lily", 29.0, -0.75, 3.1, 0.3, fov=34)]),
+    S("s1c", 29.0, [look("ryu", 29.0, 0.75, 3.6, 0.6, fov=37), look("ryu", S2, 0.75, 2.9, -0.2, fov=36, ft=S2 - 0.2)]),
+    # SCENE 2 - void: orbit around him
+    S("s2", S2, [(S2, (VX - 2.2, 2.6, 4.8), (VX, 2.4, 0), 44), (S3, (VX + 2.4, 2.9, 3.2), (VX, 2.6, 0), 38)], light="alpine"),
+    # SCENE 3 - cafe: push-in on panic, then drift two-shot
+    S("s3a", S3, [look("ryu", S3, 0.75, 4.2, 0.8, fov=42), look("ryu", S3 + 9, 0.75, 3.0, -0.3, fov=43)]),
+    S("s3b", S3 + 9, [two(S3 + 9, "ryu", "lily", dist=6.2, fov=44, side=1.0), two(S4, "ryu", "lily", dist=5.0, fov=42, side=-0.6, ft=S4 - 0.2)]),
+    # SCENE 4 - cafe: slow push-in on the confession
+    S("s4a", S4, [look("ryu", S4, 0.75, 4.4, 0.3, fov=38), look("ryu", S4 + 16, 0.75, 3.0, -0.2, fov=35)]),
+    S("s4b", S4 + 16, [look("lily", S4 + 16, -0.75, 3.8, -0.6, fov=36), look("lily", S5, -0.75, 2.9, 0.2, fov=34, ft=S5 - 0.2)]),
+    # SCENE 5 - street: follow the walk, then drift
+    S("s5a", S5, [two(S5, "ryu", "lily", dist=8.0, fov=47, side=-1.5), two(S5 + 20, "ryu", "lily", dist=5.4, fov=42, side=1.0)], light="dusk"),
+    S("s5b", S5 + 20, [look("lily", S5 + 20, -0.3, 3.8, -0.5, fov=37), look("lily", S6, -0.3, 3.0, 0.3, fov=35, ft=S6 - 0.2)], light="dusk"),
+    # SCENE 6 - street: slow pull-back as she turns away
+    S("s6", S6, [two(S6, "ryu", "lily", dist=5.4, fov=42, side=0.6), two(S7, "ryu", "lily", dist=7.2, fov=47, side=-1.2, ft=S7 - 0.2)], light="dusk"),
+    # SCENE 7 - street: push-in on her confession, then on him
+    S("s7a", S7, [look("lily", S7, -0.35, 4.0, -0.7, fov=37), look("lily", S7 + 16, -0.35, 2.8, 0.2, fov=33)], light="dusk"),
+    S("s7b", S7 + 16, [look("ryu", S7 + 16, 0.1, 3.6, 0.5, fov=35), look("ryu", S8, 0.1, 2.9, -0.2, fov=33, ft=S8 - 0.2)], light="dusk"),
+    # SCENE 8 - cafe: warm two-shot, slow pull-out to end
+    S("s8a", S8, [two(S8, "ryu", "lily", dist=6.4, fov=44, side=-1.0), two(S8 + 19, "ryu", "lily", dist=4.6, fov=40, side=0.5)]),
+    S("s8b", S8 + 19, [two(S8 + 19, "ryu", "lily", dist=4.6, fov=40), two(END, "ryu", "lily", dist=9.5, fov=49, dy=0.6, side=1.5)]),
 ]
 
 scene = Scene(length=END, fps=30, shots=shots, world=world, animate=animate, cast=(ryu, lily),

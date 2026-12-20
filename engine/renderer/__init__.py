@@ -75,14 +75,22 @@ def _textures(ctx, signs):
 
 
 class Renderer:
-    def __init__(self, scene, width=540, words=()):
+    def __init__(self, scene, width=540, words=(), wide=False):
         self.scene = scene
         self.words = [w for w in words if w["s"] >= scene.audio_start]
-        self.w = width
-        self.h = width * 16 // 9
+        self.quality = width
+        self.wide = wide
+        if wide:
+            self.w, self.h = width * 16 // 9, width
+        else:
+            self.w, self.h = width, width * 16 // 9
         ctx = self.ctx = gl.create_standalone_context(require=330)
         print(ctx.info["GL_RENDERER"], flush=True)
         size = {540: (810, 1440), 1080: (1350, 2400), 2160: (2700, 4800)}[width]
+        if wide:
+            size = (size[1], size[0])
+        from .. import camera as _camera
+        _camera.ASPECT = self.h / self.w
         scale = 2 if width == 2160 else 1
 
         def target():
@@ -256,9 +264,9 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         quick = any(a <= f / self.scene.fps <= b for a, b in shot.fast)
         rush = any(a <= f / self.scene.fps <= b for a, b in shot.rush)
         samples = (
-            (10 if rush else 5 if quick else 2) if self.w == 540 else (20 if rush else 11 if quick else 5)
+            (10 if rush else 5 if quick else 2) if self.quality == 540 else (20 if rush else 11 if quick else 5)
         )
-        if self.w == 2160:
+        if self.quality == 2160:
             samples *= 2
         if still:
             samples = 1
