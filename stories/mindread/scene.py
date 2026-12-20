@@ -238,7 +238,7 @@ shots = [
 
 scene = Scene(length=END, fps=30, shots=shots, world=world, animate=animate, cast=(ryu, lily),
               cues=[(29.3, "thump"), (S3 + 1, "click"), (S3 + 6, "chime"), (S5 + 1, "wind"),
-                    (S6 + 2, "wind"), (S7, "chime"), (S8, "birds")])
+                    (S6 + 2, "wind"), (S7, "chime")])
 
 BUBBLES = [
     {"who": "ryu", "span": (S3 + 1.5, S3 + 6.5), "dx": 0.6, "items": [
