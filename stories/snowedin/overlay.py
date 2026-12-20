@@ -1,6 +1,11 @@
 """Draw thought bubbles / labels over a rendered video, anchored to projected head positions.
 usage: python overlay.py in.mp4 out.mp4 start_time  (start_time = scene time of first frame)"""
 import sys, math, subprocess, importlib.util
+try:
+    import imageio_ffmpeg as _iff
+    _FF = _iff.get_ffmpeg_exe()
+except Exception:
+    _FF = "ffmpeg"
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, '.')
@@ -96,7 +101,7 @@ def draw_frame(img, t):
 if __name__ == '__main__':
     src, dst, t0 = sys.argv[1], sys.argv[2], float(sys.argv[3])
     cap = cv2.VideoCapture(src); fps = cap.get(cv2.CAP_PROP_FPS); Wd = int(cap.get(3)); Hd = int(cap.get(4))
-    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{Wd}x{Hd}', '-r', str(fps), '-i', '-',
+    ff = subprocess.Popen([_FF, '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{Wd}x{Hd}', '-r', str(fps), '-i', '-',
                            '-i', src, '-map', '0:v', '-map', '1:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'copy', dst], stdin=subprocess.PIPE)
     i = 0
     while True:
