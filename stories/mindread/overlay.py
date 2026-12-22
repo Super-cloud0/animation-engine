@@ -64,7 +64,7 @@ def text(d, x, y, s, t, col=(28, 21, 48)):
 
 def label(d, x, y, s, t, bg=(255, 79, 154), fg=(255, 255, 255), a=1):
     if a <= 0.01: return
-    f = ImageFont.truetype(FONT, int(s)); w = d.textlength(t, font=f)
+    f = ImageFont.truetype(FONT, int(s)); f.set_variation_by_name("Bold"); w = d.textlength(t, font=f)
     d.rounded_rectangle([x - w / 2 - s * .5, y - s * .75, x + w / 2 + s * .5, y + s * .75], radius=int(s * .5), fill=(*bg, int(255 * a)))
     d.text((x - w / 2, y - s * .62), t, font=f, fill=(*fg, int(255 * a)))
 
