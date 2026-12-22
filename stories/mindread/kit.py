@@ -17,6 +17,8 @@ lily = CharacterSpec("Lily", "idolf", "#ffd9c4", "#e9dcc4", "#2b2b30", hair="#f5
 fear = CharacterSpec("Fear", "idol", "#1d1638", "#120d26", "#1d1638", hair="#0f0a20", hat="#0f0a20",
                      cheek="#1d1638", eyes="#090614", mouth="#ff4d6d")
 barista = CharacterSpec("Barista", "swept", "#e8b48c", "#3f7d6b", "#fff2dc", hair="#3a2418")
+walker1 = CharacterSpec("Walker1", "knit", "#f0c7a0", "#b8405e", "#ffe9c9", hat="#f2b63c")
+walker2 = CharacterSpec("Walker2", "swept", "#ffdcc2", "#3d6fa3", "#f4e3c4", hair="#5a2f1e")
 guest1 = CharacterSpec("Guest1", "curl", "#ffe3cf", "#c9603f", "#ffe0a8", hair="#6b3a24")
 guest2 = CharacterSpec("Guest2", "knit", "#d9a27a", "#4b5d9c", "#f3e7cf", hat="#d98a3d")
 
@@ -280,6 +282,50 @@ def mug(m, p, c=0, steam=None):
         u = (np.arange(5) / 5 + steam * 0.45) % 1
         m.air.emit(np.stack((p[0] + 0.05 * np.sin(u * 7 + steam), p[1] + 0.3 + 0.55 * u, np.full(5, p[2])), 1),
                    0.05 + 0.09 * u, 0.16 * (1 - u), 2, u)
+
+
+def cat(m, p, yaw, t, look=0.0, eat=0.0, alert=0.0, c=7):
+    """Sitting cafe cat: swishing tail, twitching ears, blinking."""
+    A = rot(yaw)
+    at = lambda x, y, z: p + A @ V(x, y, z)
+    br = 1 + 0.025 * sin(t * 2.6)
+    m.ball(at(0, 0.27, -0.06), (0.21 * br, 0.27, 0.25), 100 + c, 0, A, n=19, m=12)
+    m.ball(at(0, 0.36, 0.08), (0.13, 0.19, 0.13), 100, 0, A, n=15, m=10)
+    for d in (-1, 1):
+        m.rod(at(0.085 * d, 0.04, 0.17), at(0.08 * d, 0.32, 0.1), 0.05, 100 + c, n=9)
+        m.ball(at(0.085 * d, 0.045, 0.2), (0.06, 0.045, 0.085), 100, 0, A, n=11, m=8)
+    q = at(0, 0.1, -0.26)
+    for j in range(1, 9):
+        u = j / 8
+        w = at(0.34 * sin(u * 2.2 + 0.5 * sin(t * 2.1)) + 0.12 * u * sin(t * 2.1 - u * 2), 0.08 + 0.42 * u * u, -0.28 - 0.16 * sin(u * 2.4))
+        m.rod(q, w, 0.05 - 0.012 * u, 100 + (c if j < 7 else 0), n=9)
+        q = w
+    H_ = A @ rot(look) @ tilt(0.7 * eat + 0.07 * eat * sin(t * 15) - 0.12 * alert)
+    h = at(0, 0.66 - 0.17 * eat + 0.05 * alert, 0.08 + 0.14 * eat)
+    k = lambda x, y, z: h + H_ @ V(x, y, z)
+    m.ball(h, (0.235, 0.2, 0.2), 100 + c, 0, H_, n=21, m=14)
+    m.ball(k(0, -0.06, 0.15), (0.1, 0.065, 0.075), 100, 0, H_, n=13, m=9)
+    m.ball(k(0, -0.025, 0.225), (0.026, 0.018, 0.016), 114, 0, H_, n=9, m=7)
+    shut = (t * 0.31) % 1 < 0.05 and not alert
+    for d in (-1, 1):
+        tw = 0.18 * max(0, sin(t * 1.3 + d)) ** 12
+        m.shape(k(0.14 * d, 0.13, 0), [0.085, 0.045, 0.004], [0, 0.1, 0.19], 100 + c, 0, H_ @ roll(-d * (0.22 + tw)), 9, 0.6)
+        m.ball(k(0.092 * d, 0.03, 0.172), (0.042, 0.006 if shut else 0.05 + 0.012 * alert, 0.024), 115, 0, H_, n=11, m=8)
+        if not shut:
+            m.ball(k(0.092 * d - 0.012, 0.048, 0.193), (0.014, 0.014, 0.008), 100, 0, H_, n=7, m=5)
+        for s in (-0.03, 0.02):
+            m.rod(k(0.08 * d, -0.055, 0.19), k(0.3 * d, -0.06 + s, 0.16), 0.0055, 115, n=5)
+
+
+def clock(m, p, hours):
+    m.shape(p, [0.01, 0.46, 0.46, 0.01], [-0.05, -0.05, 0.05, 0.05], 104, 0, tilt(pi / 2), 33)
+    m.shape(p + V(0, 0, 0.055), [0.39, 0.01], [0, 0.004], 100, 0, tilt(pi / 2), 33)
+    for j in range(12):
+        a = j * pi / 6
+        m.ball(p + V(0.33 * sin(a), 0.33 * cos(a), 0.065), (0.022, 0.022, 0.008), 115, n=7, m=5)
+    for a, l, r in ((hours * pi / 6, 0.19, 0.022), (hours * 2 * pi, 0.29, 0.014)):
+        m.rod(p + V(0, 0, 0.075), p + V(l * sin(a), l * cos(a), 0.075), r, 115, n=7)
+    m.ball(p + V(0, 0, 0.08), (0.03, 0.03, 0.015), 113, n=9, m=6)
 
 
 def alarm(m, p, t):

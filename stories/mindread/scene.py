@@ -11,6 +11,7 @@ from kit import LC, LY, RC, RY, SX, TOP, VX, Actor, H, heart, kf, mug, slice_, w
 
 from engine.camera import Shot
 from engine.core import V, ease, lerp, rot, roll, sat, tilt
+from engine.effects import slab
 from engine.scene import Scene
 
 END = 256.7
@@ -45,10 +46,10 @@ ryu1 = Actor(kit.ryu, "ryu",
     shake=[(0, 0), (42.8, 0.12), (45, 0), (73.9, 0.4), (75.6, 0), (79.2, 0.2), (80, 0), (94.7, 0.16), (97.6, 0), (128, 0.14), (129.6, 0)],
     L=[(0, "table")] + sipR + [(13, "rest"), (14.8, "table"), (20, "chest"), (23, "table"), (25, "wave"), (26.6, "table"), (33.3, "open", 0.18), (35.8, "face"), (38.4, "table"),
        (42.8, "head"), (50, "table"), (55, "chest"), (57.5, "table"), (71.6, "chin"), (74, "head", 0.2), (76.8, "table"), (79.1, "face"), (81.8, "table"), (85.5, "sign", 0.3), (89.9, "chest"), (94.7, "head"),
-       (98.2, "face", 0.2), (99.5, V(-0.75, 2.85, 0.5), 0.3), (100.5, V(-0.2, 3.05, 0.5), 0.3), (102.0, "reach", 0.4), (104, "head"), (106, "table"), (114.2, "face"), (117, "table"), (125.6, "open"), (127.8, "throat"), (130.4, "table"), (135.7, "reach"), (138, "table")],
+       (98.2, "face", 0.2), (99.5, V(-1.15, 2.98, 0.3), 0.3), (100.5, V(-0.62, 2.84, 0.5), 0.3), (102.0, "reach", 0.4), (104, "head"), (106, "table"), (114.2, "face"), (117, "table"), (125.6, "open"), (127.8, "throat"), (130.4, "table"), (135.7, "reach"), (138, "table")],
     R=[(0, "table")] + sipR + [(9.6, "hair"), (11.6, "table"), (20, "table"), (33.3, "open", 0.18), (35.8, "face"), (38.4, "table"),
        (42.8, "head"), (50, "table"), (71.6, "table"), (74, "head", 0.2), (76.8, "table"), (79.1, "face"), (81.8, "table"), (85.5, "sign", 0.3), (89.9, "table"), (94.7, "head"),
-       (98.2, "face", 0.2), (99.4, V(-0.35, 2.9, 0.3), 0.3), (100.4, V(0.1, 3.0, 0.4), 0.3), (102.0, "reach", 0.4), (104, "head"), (106, "table"), (114.2, "face"), (117, "table"), (125.6, "open"), (128.4, "open"), (130.4, "table"),
+       (98.2, "face", 0.2), (99.4, V(-0.9, 2.98, 0.0), 0.3), (100.4, V(-0.42, 2.8, 0.15), 0.3), (102.0, "reach", 0.4), (104, "head"), (106, "table"), (114.2, "face"), (117, "table"), (125.6, "open"), (128.4, "open"), (130.4, "table"),
        (135.7, "reach"), (138, "table"), (143.0, lambda t: lily1.hand(0, t))],
     talk=[(125.8, 127.0), (128.6, 129.3)],
     shut=[(5.6, 7.0), (103.2, 104.6), (131.2, 133)],
@@ -67,7 +68,7 @@ lily1 = Actor(kit.lily, "lily",
     bounce=[(0, 0), (55.2, 1.0), (58.8, 0), (86.8, 0.8), (89.4, 0)],
     L=[(0, "table"), (14.7, "wave"), (16.2, "rest"), (22, "chest"), (25, "rest"), (27.5, "table"), (29.4, "open"), (32.8, "table"), (55, "clap"), (56.0, "chest"), (57.4, "clap"), (59, "table"), (71, "chin"), (77.8, "table"), (86.9, "belly"), (90.2, "chin"),
        (98.2, "table"), (102.0, "chest"), (133.2, "rest"), (139.4, "offer"), (143, "offer")],
-    R=[(0, "table"), (6, "chin"), (9, "table"), (14.7, "hip"), (16.2, "rest"), (22, "chest"), (25, "rest"), (27.5, "table"), (32.8, "table"), (55, "clap"), (56.0, "chest"), (57.4, "clap"), (59, "table"), (77.9, "up", 0.25), (78.9, "open"), (83.2, "table"),
+    R=[(0, "table"), (6, "chin"), (9, "table"), (14.7, "hip"), (16.2, "rest"), (22, "chest"), (25, "rest"), (27.5, "table"), (32.8, "table"), (55, "clap"), (56.0, "chest"), (57.4, "clap"), (59, "table"), (77.9, "wave", 0.25), (78.8, "out", 0.35), (79.4, "open"), (83.2, "table"),
        (86.9, "face"), (90.2, "chin"), (98.2, "table"), (99.7, "up"), (101.6, "chest"), (117, "chest"), (123.4, "table"), (133.2, "rest"), (136, "hair"), (138.2, "rest")],
     shut=[(52.05, 52.75), (53.1, 53.8), (117.4, 118.6)],
     face=[(0, "smile"), (14.6, "smile"), (50, "neutral"), (54.6, "laugh"), (58.6, "smile"), (77.6, "surprised"), (79.7, "smile"), (83.3, "surprised"), (85, "smile"), (86.7, "laugh"), (89.6, "smile"),
@@ -104,6 +105,12 @@ g1 = Actor(kit.guest1, "guest1", pos=[(0, V(-7.0, 0, -2.8))], sit=[(0, 1.0)], ya
 g2 = Actor(kit.guest2, "guest2", pos=[(0, V(-4.4, 0, -2.8))], sit=[(0, 1.0)], yaw=[(0, -1.2), (114.7, 0.75), (122, -1.2)],
     turn=[(0, 0), (9, 0.3), (15, -0.1), (114.7, 0.3), (122, 0)], L=[(0, "table"), (14, "sip"), (16, "table")], R=[(0, "table"), (3, "open"), (5, "table"), (60, "out"), (72, "table")],
     face=[(0, "smile"), (77.6, "surprised"), (82, "smile"), (114.7, "surprised"), (122, "smile")])
+
+w1 = Actor(kit.walker1, "walker1", pos=[(0, V(2, 0, -8.2))], move=[(1, 17, V(-12, 0, -8.2)), (71, 72, V(3, 0, -8.2)), (74, 92, V(-12, 0, -8.2)), (229, 230, V(-12, 0, -8.0)), (231, 248, V(3, 0, -8.0))],
+    yaw=[(0, -pi / 2), (229, pi / 2)], face=[(0, "smile")])
+w2 = Actor(kit.walker2, "walker2", pos=[(0, V(-13, 0, -9.2))], move=[(24, 42, V(3, 0, -9.2)), (50, 51, V(3, 0, -9.0)), (52, 60, V(-4, 0, -9.0)), (98, 112, V(-13, 0, -9.0)), (115, 134, V(3, 0, -9.2)), (236, 254, V(-12, 0, -9.0))],
+    yaw=[(0, pi / 2), (50, -pi / 2), (113, pi / 2), (235, -pi / 2)], face=[(0, "smile")])
+CAT = V(-2.95, 0.03, 1.15)
 
 # ================= void =================
 ryuV = Actor(kit.ryu, "ryu", pos=[(0, V(VX, 0, 0))], yaw=[(0, 0.2), (60, 0.0)],
@@ -202,6 +209,17 @@ def draw_cafe(m, t):
     R.draw(m, t); L.draw(m, t)
     for a in (barista_, g1, g2):
         a.draw(m, t)
+    for a in (w1, w2):                                   # people passing outside the window
+        x = a.base(t)[0][0]
+        if -11.5 < x < 2.6:
+            a.draw(m, t)
+    eat = ease(80.6, 81.2, t) * (1 - ease(97.75, 97.95, t))
+    look = kf([(0, 0.25), (14.6, 0.75), (21, -0.1), (33.3, 0.5), (50, 0), (76.8, 0.4), (79.5, 0.05), (97.7, 0.7, 0.2), (102.5, 0.9), (104, 0.1), (114.4, 0.45), (122, 0), (133.4, 0.8), (142, 0.5), (230.4, 0.4), (236, 0), (252.8, 0.5)], t, 0.35)
+    alert = max(ease(33.3, 33.5, t) * (1 - ease(37, 38, t)), ease(76.8, 77, t) * (1 - ease(79.5, 80, t)), ease(98.8, 99, t) * (1 - ease(103, 104, t)), ease(114.4, 114.6, t) * (1 - ease(121, 122, t)))
+    kit.cat(m, CAT, 0.75, t, look, eat, alert)
+    if 78.6 < t < 98.4:                                    # one slice lands right in front of him
+        slice_(m, CAT + rot(0.75) @ V(0, max(0.05, 7 - 11 * (t - 78.6)), 0.52), 0.55 * (1 - 0.35 * ease(81.5, 97.5, t)), rot(0.75 + pi))
+    kit.clock(m, V(0.62, 4.55, -5.4), 15.2 + t / 3600 * 8 if not late else 20.4 + (t - 228) / 3600)
     # mugs follow the hands that hold them
     held = (4.4 <= t < 8.6)
     p = (ryu1.hand(0, t) + ryu1.hand(1, t)) / 2 - V(0, 0.14, 0) if held else CUP_R
@@ -283,12 +301,14 @@ def draw_void(m, t):
     yaw = pi / 2 if cos(u * 1.15) > 0 else -pi / 2
     yaw = 1.35 * np.tanh(3 * cos(u * 1.15))
     run = Actor(kit.ryu, "ryu", pos=[(0, V(VX + x, 0, 1.6))], yaw=[(0, yaw)], nod=[(0, -0.1)], lean=[(0, 0.12)], L=[(0, "up")], R=[(0, "up")], face=[(0, "surprised")])
-    c = u * 11
+    w = u * 1.15
+    n = np.floor((w + pi / 2) / pi)
+    c = 2.7 * (2 * n + (-1) ** n * sin(w)) / 0.42          # step phase follows the distance run
     run.k["bob"] = [(0, 0.09 * abs(sin(c)))]
     st = run.state(t)
     A = rot(yaw)
     from engine.characters import pose
-    feet = [(st["p"] + A @ V(0.17 * d, max(0, 0.34 * sin(c * 1.0 + (d > 0) * pi)), 0.42 * cos(c + (d > 0) * pi)), None) for d in (-1, 1)]
+    feet = [(st["p"] + A @ V(0.17 * d, max(0, -0.36 * sin(c + (d > 0) * pi)), 0.42 * cos(c + (d > 0) * pi)), None) for d in (-1, 1)]
     hands = [st["p"] + A @ V(0.55 * d, 3.05 + 0.25 * sin(t * 15 + d), 0.2) for d in (-1, 1)]
     pose(m, t, kit.ryu, st["p"], yaw, turn=0.3 * sin(t * 3), nod=-0.12, lean=0.14, bob=0.1 * abs(sin(c)), feet=feet, hands=hands, id="ryu", expression="surprised")
     for j in range(12):                                  # his thoughts fly up to her
@@ -338,6 +358,17 @@ def draw_street(m, t):
         c = V(CX(t) - 1.6, 0, -1.9)
         fearA = Actor(kit.fear, "fear", pos=[(0, c)], yaw=[(0, 0.65)], turn=[(0, 0.2)], nod=[(0, 0.3)], lean=[(0, 0.32)],
                       L=[(0, "claw")], R=[(0, "claw")], face=[(0, "determined")], talk=[(177.5, 187.0)])
+        for j in range(3):                                  # it bursts out of the snow
+            m.air.powder(c + V(1.1 * (j - 1), 0.1, 0.3), (t - 174.75 - 0.35 * j) / 1.7, 2.6)
+        for j in range(22):
+            u = t - 174.8 - 0.05 * (j % 9)
+            a = j * 2.4
+            y = 0.1 + (3.2 + 1.6 * sin(j * 3.1)) * u - 4.2 * u * u
+            if u > 0:
+                g = 1.0 + 1.7 * min(u, 1.15)
+                z = 0.13 + 0.1 * (j % 4)
+                slab(m, j, c + V(g * cos(a), max(0.05, y), g * sin(a) * 0.8), V(z, z * 0.6, z), rot(a + 3 * min(u, 1.1)) @ tilt(4 * min(u, 1.1)))
+        m.air.smoke(c + V(-1.2, 0.2, 0.4), t, 1.5 * k); m.air.smoke(c + V(1.2, 0.2, 0.2), t + 0.7, 1.5 * k)
         with warp(m, c, 2.5, to=c + V(0, -8.5 * (1 - k) - low, 0)):
             hd, HH = fearA.draw(m, t)
             for d in (-1, 1):
@@ -416,7 +447,8 @@ shot("hungry", 80.0, 82.7, cu(lily1, 80.0, 82.7, (-1.6, 0.05, 3.2), (-1.4, 0.0, 
 shot("sink", 82.7, 85.4, [(0, (0.0, 1.9, 5.2), (-0.6, 1.8, 0), 35), (1, (0.1, 1.5, 4.7), (-0.6, 1.4, 0), 35)], **C)
 shot("rule", 85.4, 90.1, [(0, (-0.2, 2.7, 6.2), (-0.5, 2.65, 0), 39), (1, (0.4, 2.6, 6.8), (-0.1, 2.6, 0), 39)], **C)
 shot("teninches", 90.1, 94.6, [(0, (0.2, 2.35, 4.8), (0, 2.1, 0), 32), (1, (0.0, 2.3, 3.7), (-0.05, 2.15, 0), 32)], **C)
-shot("overheat", 94.6, 98.4, cu(ryu1, 94.6, 98.4, (1.5, 0.15, 3.2), (1.2, 0.1, 2.9), (0, 0.1, 0), fov0=34), **C)
+shot("overheat", 94.6, 97.0, cu(ryu1, 94.6, 97.0, (1.5, 0.15, 3.2), (1.2, 0.1, 2.9), (0, 0.1, 0), fov0=34), **C)
+shot("catcut", 97.0, 98.4, [(0, CAT + V(1.5, 0.75, 2.2), CAT + V(0.15, 0.36, 0.2), 32), (1, CAT + V(1.35, 0.65, 1.95), CAT + V(0.15, 0.38, 0.2), 30)], **C)
 # --- 4. the real one
 shot("slips", 98.4, 103.0, [(0, (-0.8, 2.7, 6.0), (-0.4, 2.5, 0), 38), (1, (0.7, 2.6, 5.6), (0.3, 2.35, 0), 37)], **C)
 shot("buried", 103.0, 107.0, cu(ryu1, 103.0, 107.0, (1.5, 0.05, 2.7), (1.2, 0.0, 2.0), (0, -0.1, 0)), **C)
@@ -489,7 +521,7 @@ cues = [(16.6 + 0.42 * i, "step") for i in range(8)] + [(14.7, "chime"), (21.6, 
     + [(197.7 + 0.95 * i + d, "thump") for i in range(3) for d in (0, 0.24)] + [(144.9 + 0.67 * i, "step") for i in range(15)]
 cues = tuple(sorted(cues))
 
-scene = Scene(length=END, fps=30, shots=SHOTS, world=world, animate=animate, cast=(kit.ryu, kit.lily, kit.fear, kit.barista, kit.guest1, kit.guest2),
+scene = Scene(length=END, fps=30, shots=SHOTS, world=world, animate=animate, cast=(kit.ryu, kit.lily, kit.fear, kit.barista, kit.guest1, kit.guest2, kit.walker1, kit.walker2),
               cues=cues, music=0, signs=("", "RULE #1", ""), shader=kit.SHADER)
 
 # thought clouds and captions drawn by overlay.py
