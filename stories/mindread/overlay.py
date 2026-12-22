@@ -68,9 +68,26 @@ def label(d, x, y, s, t, bg=(255, 79, 154), fg=(255, 255, 255), a=1):
     d.rounded_rectangle([x - w / 2 - s * .5, y - s * .75, x + w / 2 + s * .5, y + s * .75], radius=int(s * .5), fill=(*bg, int(255 * a)))
     d.text((x - w / 2, y - s * .62), t, font=f, fill=(*fg, int(255 * a)))
 
+def think(d, sp, Wd, Hd, u, msg, a, side):
+    """Cloud with text up and to the side of the head, small puffs leading to it."""
+    k = ease(a)
+    if k <= 0.02: return
+    f = ImageFont.truetype(FONT, int(25 * u)); f.set_variation_by_name('Bold')
+    w = d.textlength(msg, font=f) / 2 + 26 * u; h = 30 * u
+    cx = min(max(sp[0] + side * 150 * u, w + 26 * u), Wd - w - 26 * u); cy = max(sp[1] - 62 * u, h + 24 * u)
+    ink, white = (28, 21, 48, 255), (255, 255, 255, 255)
+    n = max(3, int(w / (24 * u)))
+    blobs = [(cx + (2 * i / n - 1) * w * .88 * k, cy + s * h * .55 * k, h * (.62 + .12 * ((i * 7 + (s > 0)) % 3)) * k) for i in range(n + 1) for s in (-1, 1)]
+    puffs = [(sp[0] + (cx - sp[0]) * q, sp[1] + (cy + h - sp[1]) * q, r * u * k) for q, r in ((.12, 5), (.36, 8))]
+    for e, col in ((4 * u, ink), (0, white)):
+        for x, y, r in blobs + puffs: d.ellipse([x - r - e, y - r - e, x + r + e, y + r + e], fill=col)
+        d.rounded_rectangle([cx - w * k - e, cy - h * .8 * k - e, cx + w * k + e, cy + h * .8 * k + e], radius=int(h * .8), fill=col)
+    if k > .8: d.text((cx, cy), msg, font=f, fill=ink, anchor='mm')
+
 EVENTS = getattr(sc, 'BUBBLES', [])
 
 def draw_frame(img, t):
+    if not any(ev['span'][0] <= t <= ev['span'][1] for ev in EVENTS): return img
     Hd, Wd = img.shape[:2]; u = min(Wd, Hd) / 540
     pil = Image.new('RGBA', (Wd, Hd), (0, 0, 0, 0)); d = ImageDraw.Draw(pil)
     for ev in EVENTS:
@@ -81,6 +98,8 @@ def draw_frame(img, t):
             label(d, Wd / 2, Hd * ev['screen'], 30 * u, ev['text'], a=vis); continue
         hp = head_world(ev['who'], t); sp = to_screen(hp + np.array([0, 0.95, 0]), t, Wd, Hd)
         if sp is None: continue
+        if ev.get('think'):
+            think(d, sp, Wd, Hd, u, ev['think'], vis, ev.get('side', -1)); continue
         cx = min(max(sp[0] + ev.get('dx', 0.55) * 120 * u, 110 * u), Wd - 110 * u); cy = max(sp[1] - 150 * u, 110 * u)
         r = 92 * u
         if not bubble(d, cx, cy, r, (t - a0) / 0.25, vis): continue

@@ -23,6 +23,12 @@ def _material(m, spec, expression):
     return who, m.materials.index(key)
 
 
+def _mood(expression):
+    # "smile+shut" closes the eyes, "smile+talk" moves the mouth.
+    base, *flags = expression.split("+")
+    return _EXPRESSIONS.index(base) + 0.25 * ("shut" in flags) + 0.5 * ("talk" in flags)
+
+
 def _palette(m, cast):
     data = np.zeros((18, 9, 3), "f4")
     if len(m.materials) > len(data):
@@ -30,7 +36,7 @@ def _palette(m, cast):
     for j, (spec, expression) in enumerate(m.materials):
         data[j, 0] = (
             _STYLES.index(spec.style),
-            _EXPRESSIONS.index(expression),
+            _mood(expression),
             cast.index(spec) + 1 if spec in cast else 0,
         )
         data[j, 1:] = [

@@ -21,7 +21,7 @@ _STYLES = (
     "idol",
     "idolf",
 )
-_EXPRESSIONS = ("neutral", "smile", "surprised", "squint", "determined", "blink", "sad", "blush")
+_EXPRESSIONS = ("neutral", "smile", "surprised", "squint", "determined", "blink", "sad", "blush", "laugh", "blank")
 
 
 @dataclass(frozen=True)

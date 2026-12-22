@@ -95,6 +95,7 @@ void main(){
     }
     float snowShade=0.;
     float dist=length(eye-P);
+    if((k==42||k>=100)&&dist>125.)discard;
     float nv=sat(dot(n,V)),nl=dot(n,light);
     float high=pow(sat(dot(normalize(V+light),n)),46.);
     vec3 col=ink;

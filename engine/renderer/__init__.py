@@ -100,7 +100,7 @@ class Renderer:
 
         self.img, self.ct = target()
         self.final, _ = target()
-        src = _code("common.glsl").replace(
+        src = _code("common.glsl").replace(".5625", f"{self.w / self.h:.6f}").replace(
             "#scene",
             scene.shader
             or """
@@ -113,7 +113,7 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
             return ctx.program(vertex_shader=src + vert, fragment_shader=src + frag)
 
         self.model = program(_code("model.vert"), _code("model.frag").replace("#costume", _code("costume.glsl")))
-        self.post = program(quad, _code("finish.frag"))
+        self.post = program(quad, _code("finish.frag").replace("1.777778", f"{self.h / self.w:.6f}"))
         self.sky = program(quad, "in vec2 uv;out vec4 color;void main(){color=vec4(sky(ray(uv)),360.);}")
         self.flat = ctx.vertex_array(self.sky, [])
         self.fx = ctx.vertex_array(self.post, [])

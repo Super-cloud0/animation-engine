@@ -111,18 +111,28 @@ vec3 beanFace(vec2 p,vec3 c,float who){
     vec3 eyeInk=palette[slot+7], lips=palette[slot+8];
     vec2 e=q-vec2(.148,-.014);
     bool worried=mood==2||mood==6||mood==7;
+    float flags=fract(palette[slot].y);
+    bool talk=flags>.45,shut=mod(flags,.5)>.2;
     if(mood==7||who==18.){
         float b=exp(-sq((q.x-.27)*6.)-sq((q.y+.11)*11.));
         c=mix(c,palette[slot+6],(mood==7?.8:.45)*b);
         if(b>.4&&q.y<-.05&&q.y>-.19&&abs(fract((q.x+.6*q.y)*26.)-.5)<.1)c=mix(c,eyeInk,.45);
     }
-    float slope=worried?-.38:mood==4?.43:who==18.?-.22:.19;
+    float slope=worried?-.38:(mood==1||mood==8)?-.12:mood==4?.43:who==18.?-.22:.19;
     if(bar(e,vec2(-.076,.125-.076*slope),vec2(.074,.125+.074*slope))<.015)c=eyeInk;
-    if(mood==5||mood==3){
+    if(mood==8){
+        if(abs(e.y-.03+7.*e.x*e.x)<.016&&abs(e.x)<.075)c=eyeInk;
+    }else if(shut){
+        if(abs(e.y+.022-3.*e.x*e.x)<.014&&abs(e.x)<.08)c=eyeInk;
+    }else if(mood==9){
+        if(length(e*vec2(1.,.91))<.102)c=eyeInk;
+        if(length(e*vec2(1.,.91))<.084)c=vec3(1.);
+        if(length(e)<.018)c=eyeInk;
+    }else if(mood==5||mood==3){
         if(abs((mood==3?abs(e.y):e.y)-.018+.46*e.x)<.014&&abs(e.x)<.07)c=eyeInk;
     }else{
         float d=length(e*vec2(1.,.91));
-        if(worried||who==14.||who==15.||who==17.||who==18.){
+        if(worried||mood<=1||who==14.||who==15.||who==17.||who==18.){
             if(d<(who>=17.?.102:.094))c=eyeInk;
             if(d<(who>=17.?.08:.071))c=vec3(1.);
         }
@@ -131,7 +141,7 @@ vec3 beanFace(vec2 p,vec3 c,float who){
         if(length(pupil-vec2(-.009*side,.024))<.014)c=vec3(1.);
         if(who>=17.&&length(pupil-vec2(.016*side,-.02))<.007)c=vec3(1.);
         if(who==18.&&e.y>.0&&((abs(e.x-.088)<.03&&abs(e.y-.05-.7*(e.x-.088))<.014)||(abs(e.x-.06)<.02&&abs(e.y-.085-1.2*(e.x-.06))<.012)))c=eyeInk;
-        if(mood==4||(!worried&&who!=16.&&who!=18.)){
+        if(mood==4||(!worried&&mood!=1&&mood!=0&&who!=16.&&who!=18.)){
             float y=e.y-.018-slope*e.x;
             if(y>0.&&d<.103)c=palette[slot+1];
             if(abs(y)<.014&&abs(e.x)<.093)c=eyeInk;
@@ -143,10 +153,20 @@ vec3 beanFace(vec2 p,vec3 c,float who){
         if(length(vec2(mod(q.x-.007,.038)-.019,q.y+.108+.011*cos(85.*q.x)))<.009&&abs(q.x-.268)<.054)c=vec3(.71,.248,.126);
     }
     if(who==15.&&bar(p,vec2(.005,-.044),vec2(-.013,-.106))<.009)c=lips;
-    if(mood==2||mood==3){
+    if(talk){
+        float o=.35+.65*abs(sin(tm*11.)*cos(tm*6.3+1.));
+        vec2 u=(p+vec2(0.,.195))*vec2(1.,1.25/o);
+        if(length(u)<.066)c=lips;
+        if(length(u-vec2(0.,-.03))<.036)c=vec3(.95,.42,.46);
+    }else if(mood==8){
+        float y=p.y+.145;
+        if(y<0.&&length(vec2(q.x,y*.95))<.115)c=lips;
+        if(y<-.008&&y>-.034&&q.x<.092)c=vec3(1.);
+        if(y<-.05&&length(vec2(q.x,(y+.1)*1.3))<.055)c=vec3(.95,.42,.46);
+    }else if(mood==2||mood==3){
         if(length((p+vec2(0.,.199))*vec2(1.,.84))<.061)c=lips;
     }else if(who==18.&&(mood==1||mood==5)){
-        if(abs(p.y+.17-2.6*q.x*q.x)<.016&&q.x<.075)c=lips;
+        if(abs(p.y+.19-3.6*q.x*q.x)<.015&&q.x<.1)c=lips*.8;
     }else if(mood==1||mood==5){
         float y=p.y+.17-.065*p.x;
         if(who==14.){
