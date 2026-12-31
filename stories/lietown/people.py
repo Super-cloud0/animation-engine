@@ -144,7 +144,9 @@ def loft(m, o, R, secs, k, e=2.5, n=41, line=0.02, rings=22):
     cap = lambda ring: np.stack((ring * V(0.55, 1, 0.55), ring * V(0.01, 1, 0.01)))
     p = np.concatenate((cap(p[0])[::-1], p, cap(p[-1])))
     w = p @ R.T + o
-    m.add(w, k, uv=p)
+    nn = normals(w)
+    nn[0], nn[-1] = -R[:, 1], R[:, 1]                                   # clean centres of the end caps
+    m.add(w, k, n=nn, uv=p)
     if line:
         ink(m, w, line)
 
