@@ -11,6 +11,8 @@ from scipy.signal import butter, fftconvolve, sosfilt
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
+sys.path.insert(0, str(HERE))
+import score  # noqa: E402
 from engine.audio import ffmpeg  # noqa: E402
 
 SR = 48000
@@ -220,25 +222,29 @@ def song(path, start, length):
     return np.frombuffer(raw, "<f4").astype(float).reshape(-1, 2)
 
 
-def with_songs(base, voice, marks, drop, end):
+def with_songs(base, voice, marks, drop, end, own=False):
     """Numbers under the story, MATADORA from its loudest point on dad's last word. Writes songs.wav; False if a song is missing."""
-    story, edit = find("numbers"), find("matadora")
-    dst = HERE / "songs.wav"
+    story, edit = (None, None) if own else (find("numbers"), find("matadora"))
+    dst = HERE / ("own.wav" if own else "songs.wav")
     dst.unlink(missing_ok=True)
-    if not (story and edit):
+    if not own and not (story and edit):
         return False
     n = len(base)
     T = np.arange(n) / SR
     out = np.repeat(base[:, None], 2, 1)
     k = int(.30 * SR)
     talk = np.clip(fftconvolve((np.abs(voice) > .012).astype(float), np.ones(k) / k, "same") * 1.4, 0, 1)
-    x = song(story, 22.0, end)[:n]
+    x = score.story(end) if own else song(story, 22.0, end)[:n]
     x = x / np.sqrt((x ** 2).mean()) * .080
     g = np.interp(T, *zip((0, .75), (marks["notmy"][0] - .1, .9), (marks["notmy"][1] + .1, .0), (marks["truth"][0], .0), (marks["truth"][1] + .6, 1.0), (marks["raised"][1], 1.1), (marks["crack"][0] + 1.0, .6),
                           (marks["sorry"][0], .8), (marks["delicious"][1], .9), (marks["delicious"][1] + .25, 0), (end, 0)))
     out[:len(x)] += x * (g * (1 - .45 * talk))[:len(x), None]
     pre, hit = 1.92, 44.36                                                # the song goes silent for two seconds, then everything lands at 44.36 s
-    y = song(edit, hit - pre, pre + end - drop)
+    if own:
+        y = score.phonk(DROP_BEATS, BEAT)[:int(SR * (end - drop))]
+        y = np.concatenate((np.zeros((int(SR * pre), 2)), y))
+    else:
+        y = song(edit, hit - pre, pre + end - drop)
     y = y / np.sqrt((y[int(SR * pre):] ** 2).mean()) * .30
     a = int(SR * (drop - pre))
     y = y[:n - a]
@@ -247,7 +253,7 @@ def with_songs(base, voice, marks, drop, end):
     out[a:a + len(y)] += y
     out = np.tanh(out * 1.25) * .82
     subprocess.run([ffmpeg(), "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "loudnorm=I=-13:TP=-1.5:LRA=11", "-ar", str(SR), str(dst)], input=out.astype("<f4").tobytes(), check=True)
-    print("songs:", ascii(story.name), "+", ascii(edit.name))
+    print("our own music is ready" if own else "songs: %s + %s" % (ascii(story.name), ascii(edit.name)))
     return True
 
 
@@ -341,6 +347,7 @@ def build(songs_only=False):
     put(drop, boom(1.2, 1.6, 40), .5); put(drop, ph, .36)
     if not with_songs(dry, voice, marks, drop, end):
         print("songs not found (numbers / matadora mp3): only the clean version will be made")
+    with_songs(dry, voice, marks, drop, end, own=True)
     if songs_only:
         return marks
     out = np.tanh(out * 1.6) * .82
