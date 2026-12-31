@@ -7,7 +7,7 @@ from math import pi
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, fftconvolve, sosfilt
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
@@ -231,7 +231,7 @@ def with_songs(base, voice, marks, drop, end):
     T = np.arange(n) / SR
     out = np.repeat(base[:, None], 2, 1)
     k = int(.30 * SR)
-    talk = np.clip(np.convolve((np.abs(voice) > .012).astype(float), np.ones(k) / k, "same") * 1.4, 0, 1)
+    talk = np.clip(fftconvolve((np.abs(voice) > .012).astype(float), np.ones(k) / k, "same") * 1.4, 0, 1)
     x = song(story, 22.0, end)[:n]
     x = x / np.sqrt((x ** 2).mean()) * .080
     g = np.interp(T, *zip((0, .75), (marks["notmy"][0] - .1, .9), (marks["notmy"][1] + .1, .0), (marks["truth"][0], .0), (marks["truth"][1] + .6, 1.0), (marks["raised"][1], 1.1), (marks["crack"][0] + 1.0, .6),
@@ -252,12 +252,13 @@ def with_songs(base, voice, marks, drop, end):
 
 
 def build(songs_only=False):
+    print("Mixing the sound, up to a minute...", flush=True)
     raw = json.loads((HERE / "voices" / "words_raw.json").read_text())
     fix = {"eighteenth": "18th", "i": "I", "i'm": "I'm", "i'll": "I'll"}
     src = {"ryu": load("ryu.mp3", f"aresample={SR},asetrate={round(SR * PITCH)},aresample={SR},atempo={TEMPO}"),
            "dad": load("dad.mp3", "bass=g=3:f=140"), "mayor": load("mayor.mp3")}
     for k in src:
-        e = np.sqrt(np.convolve(src[k] ** 2, np.ones(4800) / 4800, "same"))
+        e = np.sqrt(fftconvolve(src[k] ** 2, np.ones(4800) / 4800, "same"))
         src[k] = src[k] * .115 / np.percentile(e[e > .01], 75)
     t, marks, words, clips = .10, {}, [], []
     for ident, who, a, b, pause in LINES:
@@ -266,7 +267,7 @@ def build(songs_only=False):
         k = int(.012 * SR)
         x[:k] *= np.linspace(0, 1, k)
         x[-k:] *= np.linspace(1, 0, k)
-        e = np.sqrt(np.convolve(x ** 2, np.ones(2400) / 2400, "same"))
+        e = np.sqrt(fftconvolve(x ** 2, np.ones(2400) / 2400, "same"))
         loud = np.sqrt((e[e > .25 * e.max()] ** 2).mean())
         x *= {"bitch": .155, "rid": .145, "notmy": .15}.get(ident, .135) / loud          # every line equally loud
         x = np.tanh(x * 1.5) / 1.5 * 1.12                                       # tame the peaks
@@ -331,7 +332,7 @@ def build(songs_only=False):
         i = int(SR * at)
         voice[i:i + len(x)] += x
     k = int(.12 * SR)
-    duck = np.convolve((np.abs(voice) > .012).astype(float), np.ones(k) / k, "same")
+    duck = fftconvolve((np.abs(voice) > .012).astype(float), np.ones(k) / k, "same")
     out = np.tanh(out * .52 * 1.4) / 1.4 * (1 - .50 * np.clip(duck * 1.5, 0, 1)) + voice
     ph = phonk(DROP_BEATS)
     for i in (2, 4, 6, 8, 10, 12, 14, 16):
