@@ -69,10 +69,10 @@ def lines(w, h, seed):
 def vig(w, h):
     y, x = np.mgrid[0:h, 0:w]
     d = ((x / w - .5) ** 2 * 3.0 + (y / h - .47) ** 2 * 2.6)
-    return cv.merge([np.clip(255 * (1 - .95 * d), 30, 255).astype("u1")] * 3)
+    return cv.merge([np.clip(255 * (1 - .62 * d), 60, 255).astype("u1")] * 3)
 
 
-CURVE = np.clip((np.arange(256) / 255 - .5) * 1.55 + .47, 0, 1)
+CURVE = np.clip((np.arange(256) / 255 - .5) * 1.45 + .56, 0, 1)
 
 
 def grade(im, mode):
@@ -80,18 +80,18 @@ def grade(im, mode):
     c = (CURVE * 255).astype("u1")[g]
     x = c / 1.0
     if mode == "red":
-        duo = np.stack((x * .16 + 14, x * .10 + 4, x * 1.02 + 10), 2)
-        return cv.addWeighted(np.clip(duo, 0, 255).astype("u1"), .66, im, .40, -6)
+        duo = np.stack((x * .26 + 16, x * .20 + 2, x * 1.12 + 16), 2)
+        return cv.addWeighted(np.clip(duo, 0, 255).astype("u1"), .58, im, .62, -10)
     if mode == "mono":
-        return cv.merge([cv.convertScaleAbs(c, alpha=1.9, beta=6)] * 3)
+        return cv.merge([cv.convertScaleAbs(c, alpha=1.22, beta=-18)] * 3)
     if mode == "violet":
         duo = np.stack((x * 1.0 + 26, x * .22 + 2, x * .74 + 16), 2)
-        return cv.addWeighted(np.clip(duo, 0, 255).astype("u1"), .60, im, .45, -6)
+        return cv.addWeighted(np.clip(duo, 0, 255).astype("u1"), .56, im, .62, -10)
     return cv.addWeighted(im, 1.3, cv.GaussianBlur(im, (0, 0), 3), -.3, -8)
 
 
-MODES = ["hot", "red", "red", "violet", "mono", "red", "violet", "red", "red"]
-AURA = [100, 250, 500, 900, 1500, 2400, 3800, 6000, 9000, 14000, 22000, 35000, 55000, 88000, 140000, 250000, 500000, 999999]
+MODES = ["hot", "red", "red", "mono", "violet", "red", "mono", "violet", "red", "red"]
+AURA = [100, 250, 500, 900, 1500, 2400, 3800, 6000, 9000, 14000, 22000, 35000, 55000, 88000, 140000, 220000, 350000, 500000, 750000, 999999]
 
 
 def edit(im, t, k):
@@ -104,7 +104,7 @@ def edit(im, t, k):
     z = 1.04 + .17 * hit * strong + .015 * sin(b * pi)
     sx, sy = r.uniform(-1, 1, 2) * w * .024 * hit * strong
     im = warp(im, z, sx, sy, (3.0 if i % 4 < 2 else -3.0) * hit * strong)
-    im = grade(im, MODES[min(i // 2, 8)])
+    im = grade(im, MODES[min(i // 2, 9)])
     d = int(w * .020 * hit * strong)
     if d:                                                      # colour channels fly apart on the kick
         im = cv.merge([np.roll(im[:, :, 0], -d, 1), im[:, :, 1], np.roll(im[:, :, 2], d, 1)])
@@ -116,7 +116,7 @@ def edit(im, t, k):
     if t - DROP < .12:
         im = cv.addWeighted(im, 1, np.full_like(im, 255), .75 * (1 - (t - DROP) / .12), 0)
     if i >= 2:                                                  # aura counter
-        a, c = AURA[min(i - 1, 17)], AURA[min(i, 17)]
+        a, c = AURA[min(i - 1, 19)], AURA[min(i, 19)]
         v = int(a + (c - a) * min(1, u * 2.2))
         im = paste(im, label("+%s" % format(v, ","), int(w * .135), "#ffffff" if i % 2 else "#ffe14d"), w / 2, h * .165, 1 + .28 * hit, 2.5 * sin(b * 1.7))
         im = paste(im, label("AURA", int(w * .075), "#ff3b30"), w / 2, h * .165 + w * .125, 1 + .15 * hit, -2)
@@ -153,7 +153,8 @@ def main(src, dst):
             if not ok:
                 break
             t = k / fps
-            im = edit(im, t, k) if t >= DROP else accents(im, t, k)
+            q = int(t * 30 + .01)                                 # shakes change 30 times a second at any frame rate
+            im = edit(im, t, q) if t >= DROP else accents(im, t, q)
             pipe.stdin.write(im.tobytes())
             k += 1
         pipe.stdin.close()

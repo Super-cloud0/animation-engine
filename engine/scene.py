@@ -22,8 +22,8 @@ class Scene:
     shader: str = ""
 
     def __post_init__(self):
-        if self.fps != 30 or self.audio_start < 0:
-            raise ValueError("Use 30 fps and a nonnegative audio_start")
+        if self.fps not in (30, 60) or self.audio_start < 0:
+            raise ValueError("Use 30 or 60 fps and a nonnegative audio_start")
         starts = [round(x.start * self.fps) for x in self.shots] + [round(self.length * self.fps)]
         if not self.shots or starts[0] != 0 or any(a >= b for a, b in zip(starts, starts[1:])):
             raise ValueError("Shots must start on frame zero and have increasing start frames below length")

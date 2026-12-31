@@ -16,9 +16,9 @@ from engine.audio import ffmpeg  # noqa: E402
 SR = 48000
 PITCH, TEMPO = 1.11, 1.17                                     # hero: 1.3x faster in total, a little higher = younger
 SPEED = PITCH * TEMPO
-BPM = 138
+BPM = 130                                                     # the tempo of MATADORA, so the cuts land on its kicks
 BEAT = 60 / BPM
-DROP_BEATS = 18
+DROP_BEATS = 20
 # id, voice, start, end in the recording, pause after it
 LINES = [
     ("rule", "ryu", 0.05, 3.66, .42), ("small", "ryu", 3.99, 5.72, .20), ("big", "ryu", 5.82, 7.44, .55), ("hide", "ryu", 7.62, 9.84, .28),
@@ -205,7 +205,53 @@ def phonk(beats):
     return out
 
 
-def build():
+def find(word):
+    """The two songs are not in the repository: put them in stories/lietown/music or leave them in Downloads."""
+    home = Path.home()
+    for d in (HERE / "music", home / "Downloads", home / "Загрузки", home / "Desktop", home / "Music", home / "OneDrive" / "Desktop"):
+        if d.is_dir():
+            for f in sorted(d.glob("*.mp3")):
+                if word in f.name.lower():
+                    return f
+
+
+def song(path, start, length):
+    raw = subprocess.check_output([ffmpeg(), "-v", "error", "-ss", str(start), "-i", str(path), "-t", str(length), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"])
+    return np.frombuffer(raw, "<f4").astype(float).reshape(-1, 2)
+
+
+def with_songs(base, voice, marks, drop, end):
+    """Numbers under the story, MATADORA from its loudest point on dad's last word. Writes songs.wav; False if a song is missing."""
+    story, edit = find("numbers"), find("matadora")
+    dst = HERE / "songs.wav"
+    dst.unlink(missing_ok=True)
+    if not (story and edit):
+        return False
+    n = len(base)
+    T = np.arange(n) / SR
+    out = np.repeat(base[:, None], 2, 1)
+    k = int(.30 * SR)
+    talk = np.clip(np.convolve((np.abs(voice) > .012).astype(float), np.ones(k) / k, "same") * 1.4, 0, 1)
+    x = song(story, 22.0, end)[:n]
+    x = x / np.sqrt((x ** 2).mean()) * .080
+    g = np.interp(T, *zip((0, .75), (marks["notmy"][0] - .1, .9), (marks["notmy"][1] + .1, .0), (marks["truth"][0], .0), (marks["truth"][1] + .6, 1.0), (marks["raised"][1], 1.1), (marks["crack"][0] + 1.0, .6),
+                          (marks["sorry"][0], .8), (marks["delicious"][1], .9), (marks["delicious"][1] + .25, 0), (end, 0)))
+    out[:len(x)] += x * (g * (1 - .45 * talk))[:len(x), None]
+    pre, hit = 1.92, 44.36                                                # the song goes silent for two seconds, then everything lands at 44.36 s
+    y = song(edit, hit - pre, pre + end - drop)
+    y = y / np.sqrt((y[int(SR * pre):] ** 2).mean()) * .30
+    a = int(SR * (drop - pre))
+    y = y[:n - a]
+    u = np.arange(len(y)) / SR - pre
+    y *= (np.where(u < 0, .9, 1.0) * np.clip((end - drop - u) / .45, 0, 1))[:, None]
+    out[a:a + len(y)] += y
+    out = np.tanh(out * 1.25) * .82
+    subprocess.run([ffmpeg(), "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "loudnorm=I=-13:TP=-1.5:LRA=11", "-ar", str(SR), str(dst)], input=out.astype("<f4").tobytes(), check=True)
+    print("songs:", ascii(story.name), "+", ascii(edit.name))
+    return True
+
+
+def build(songs_only=False):
     raw = json.loads((HERE / "voices" / "words_raw.json").read_text())
     fix = {"eighteenth": "18th", "i": "I", "i'm": "I'm", "i'll": "I'll"}
     src = {"ryu": load("ryu.mp3", f"aresample={SR},asetrate={round(SR * PITCH)},aresample={SR},atempo={TEMPO}"),
@@ -288,7 +334,14 @@ def build():
     duck = np.convolve((np.abs(voice) > .012).astype(float), np.ones(k) / k, "same")
     out = np.tanh(out * .52 * 1.4) / 1.4 * (1 - .50 * np.clip(duck * 1.5, 0, 1)) + voice
     ph = phonk(DROP_BEATS)
+    for i in (2, 4, 6, 8, 10, 12, 14, 16):
+        put(drop + i * BEAT - .16, whoosh(.24, .5), .5)
+    dry = out.copy()
     put(drop, boom(1.2, 1.6, 40), .5); put(drop, ph, .36)
+    if not with_songs(dry, voice, marks, drop, end):
+        print("songs not found (numbers / matadora mp3): only the clean version will be made")
+    if songs_only:
+        return marks
     out = np.tanh(out * 1.6) * .82
     subprocess.run([ffmpeg(), "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-b:a", "256k", str(HERE / "voice.mp3")], input=out.astype("<f4").tobytes(), check=True)
     (HERE / "words.json").write_text(json.dumps(words, indent=0))
@@ -298,5 +351,6 @@ def build():
 
 
 if __name__ == "__main__":
-    for k, v in build().items():
-        print(k, *v)
+    q = "songs" in sys.argv
+    for k, v in build(q).items():
+        q or print(k, *v)

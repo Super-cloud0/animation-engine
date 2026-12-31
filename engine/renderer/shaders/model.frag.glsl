@@ -337,6 +337,7 @@ void main(){
     }
     float fog=1.-exp(-mix(.0068,.00153,wide)*max(0.,dist-6.));
     if(k==21)fog=.42+.36*smoothstep(90.,275.,dist);
+    if(k>=1000)fog*=.45;
     if(k>=20&&k!=20&&k!=24&&k!=43){
         col*=mix(vec3(1.),mix(vec3(.76,.727,.911),vec3(1.16,.914,.724),smoothstep(-.17,.48,nl)),dawn);
         col+=.046*(texture(field,(P.xy+P.zy*.62)*.084).r-.5);

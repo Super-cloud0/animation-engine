@@ -93,6 +93,9 @@ def tfloor(i):
         s = 7.4 - 2.6 * min(1, u) - (.5 if i % 6 > 2 else 0)
         W, G, X = C("#f6efe6", MARBLE), C("#f0bf4a", METAL), C("#4a86c9", GLASS)
         box(m, V(0, 0, 0), I3, (0, FH / 2, 0), (s, FH, s), W); box(m, V(0, 0, 0), I3, (0, .1, 0), (s + .3, .2, s + .3), G if i % 6 == 0 else W)
+        for x in (-.36, -.12, .12, .36):
+            box(m, V(0, 0, 0), I3, (x * s, -.05, 0), (.22, .12, s * .96), C("#8a7f8f")); box(m, V(0, 0, 0), I3, (0, -.03, x * s), (s * .96, .08, .22), C("#a59aa8"))
+        box(m, V(0, 0, 0), I3, (0, .02, 0), (s * .94, .03, s * .94), C("#d8b27a", PLANK))
         for a in (0, pi / 2, -pi / 2, pi):
             F = rot(a)
             for x in (-.31, 0, .31):
@@ -235,6 +238,33 @@ def soup(m, p, t, level=1.0):
     m.air.emit(np.stack((p[0] + .06 * np.sin(u * 7 + t), p[1] + .22 + .6 * u, np.full(6, p[2])), 1), .05 + .10 * u, .20 * (1 - u), 2, u)
 
 
+def spoon(m, a, b):
+    """Handle from a to b, the scoop at b."""
+    m.rod(a, b, .015, C("#e9e4dc", METAL), 0, 8); m.ball(b, (.045, .030, .045), C("#e9e4dc", METAL), n=13, m=9)
+
+
+def debris(m, o, age, n=46, spread=9.0, seed=4):
+    """Marble chunks, window panes and coins raining out of the tower."""
+    if age <= 0 or age > 2.6:
+        return
+    r = np.random.default_rng(seed)
+    for i in range(n):
+        a = r.uniform(0, 2 * pi); v = r.uniform(.3, 1) * spread; y0, d0, s = r.uniform(4, 26), r.uniform(0, .7), r.uniform(.14, .42)
+        w = r.uniform(-7, 7, 2)
+        u = age - d0
+        if u <= 0:
+            continue
+        p = o + V(cos(a) * v * u * .8, y0 + 3 * u - 9.8 * u * u, abs(sin(a)) * -v * u * .8)
+        if p[1] < .1:
+            continue
+        k = i % 4
+        R = tilt(w[0] * u) @ roll(w[1] * u)
+        if k == 3:
+            m.shape(p, [.01, .20, .20, .01], [0, 0, .05, .05], C("#ffd34f", METAL), 0, R, 13)
+        else:
+            m.box(p, V(s, s * (.8, .25, .6)[k], s * (1, 1.2, .5)[k]), (C("#f6efe6", MARBLE), C("#4a86c9", GLASS), C("#cfc6bd"))[k], 0, R)
+
+
 def cake(m, p, t):
     for y, r, c in ((0, .34, "#fff3e6"), (.20, .24, "#ffb3c4")):
         m.shape(p + V(0, y, 0), [.01, r, r, .01], [0, 0, .20, .20], C(c), 0, I3, 31)
@@ -251,7 +281,7 @@ def attic(m):
     b = lambda p, s, k, R=I3: box(m, AT, R, p, s, k)
     for i in range(10):
         b((0, -.06, -3.6 + i * .8), (9, .12, .78), C("#a9713f" if i % 2 else "#9c6638", PLANK))
-    b((0, 2.5, -3.9), (9, 5.4, .2), C("#c79a66", PLANK))
+    b((0, 2.6, -3.9), (9, 5.6, .2), C("#c79a66", PLANK))
     for s in (-1, 1):
         R = roll(s * .72)
         m.box(AT + V(s * 3.05, 2.55, 0), V(.2, 6.6, 8.4), C("#b98a56", PLANK), 0, roll(s * .62))
@@ -259,7 +289,38 @@ def attic(m):
             m.box(AT + V(s * 2.92, 2.55, z), V(.26, 6.5, .22), C("#7d5230", PLANK), 0, roll(s * .62))
     m.shape(AT + V(0, 3.1, -3.86), [.01, .92, .92, .74, .74], [.05, .05, .16, .16, .05], C("#fff6e6"), 0, tilt(pi / 2), 37); m.shape(AT + V(0, 3.1, -3.80), [.74, .01], [.06, .07], C("#bfe6ff", GLOW), 0, tilt(pi / 2), 37)
     b((0, 3.1, -3.68), (1.5, .08, .06), C("#fff6e6")); b((0, 3.1, -3.68), (.08, 1.5, .06), C("#fff6e6"))
-    m.shape(AT, [.01, 1.25, 1.25], [.012, .012, 0], C("#6f7fb8", KNIT), 0, I3, 41)
+    m.shape(AT, [.01, 1.25, 1.25], [.012, .012, 0], C("#6f7fb8", KNIT), 0, I3, 41); m.shape(AT, [.01, 1.02, 1.02], [.02, .02, 0], C("#8f9fd6", KNIT), 0, I3, 41)
+    # ceiling between the slopes, tie beams, a bulb on a wire
+    b((0, 5.12, 0), (3.4, .16, 8.4), C("#c79a66", PLANK))
+    for z in (-3.4, -1.2, 1.0, 3.0):
+        b((0, 4.98, z), (3.3, .24, .22), C("#7d5230", PLANK)); b((0, 4.30, z), (4.3, .16, .16), C("#7d5230", PLANK))
+    m.rod(AT + V(.9, 5, -1.2), AT + V(.9, 4.05, -1.2), .015, C("#2a2530"), 0, 6); m.ball(AT + V(.9, 3.95, -1.2), .10, C("#fff0b8", GLOW), n=13, m=9)
+    b((0, .12, -3.76), (9, .24, .08), C("#7d5230", PLANK))
+    # forgotten things along the walls: the middle stays empty
+    def carton(x, z, yaw, w, h, d, y=0.0, open_=False):
+        R = rot(yaw); o = AT + V(x, y, z)
+        box(m, o, R, (0, h / 2, 0), (w, h, d), C("#c99a5f")); box(m, o, R, (0, h * .5, d / 2 + .004), (w * .16, h, .01), C("#e8cf9c")); box(m, o, R, (0, h + .003, 0), (w * .16, .01, d), C("#e8cf9c"))
+        box(m, o, R, (w * .27, h * .28, d / 2 + .006), (w * .2, h * .2, .01), C("#a8743a"))
+    carton(-2.55, -3.05, .15, 1.15, .82, .9); carton(-2.45, -3.1, -.2, .8, .58, .66, .82); carton(-3.2, -1.6, .5, .95, .7, .8); carton(2.75, -.4, -.35, .9, .66, .8)
+    o, R = AT + V(2.35, 0, -3.0), rot(-.22)                              # travelling trunk
+    box(m, o, R, (0, .36, 0), (1.5, .72, .8), C("#8a3f38", PLANK)); box(m, o, R, (0, .78, 0), (1.54, .16, .84), C("#a34c42", PLANK))
+    for x in (-.55, .55):
+        box(m, o, R, (x, .44, 0), (.10, .90, .87), C("#5b3322"))
+    box(m, o, R, (0, .66, .43), (.18, .22, .05), C("#f0bf4a", METAL))
+    o, k, k2 = AT + V(2.2, .87, -2.95), C("#b98552", KNIT), C("#ead0a4", KNIT)       # an old stuffed bear on it
+    m.ball(o + V(0, .22, 0), (.20, .23, .18), k, n=19, m=13); m.ball(o + V(0, .56, .02), .18, k, n=19, m=13); m.ball(o + V(0, .52, .17), (.09, .07, .06), k2, n=13, m=9); m.ball(o + V(0, .545, .225), .024, C("#2a2030"), n=8, m=6)
+    for d in (-1, 1):
+        m.ball(o + V(.14 * d, .71, 0), .065, k, n=11, m=8); m.ball(o + V(.065 * d, .61, .175), .022, C("#2a2030"), n=8, m=6); m.ball(o + V(.20 * d, .27, .08), (.07, .14, .07), k, 0, roll(.6 * d), 11, 8); m.ball(o + V(.13 * d, .06, .17), (.075, .075, .14), k, n=11, m=8)
+    frame(m, AT + V(-1.25, .43, -3.62), tilt(-.14), .95, .8, "sea")
+    for s, z in ((-1, -3.72), (1, -3.72)):                               # cobwebs in the corners
+        c = AT + V(s * 1.55, 4.86, z)
+        for j in range(5):
+            a = -pi / 2 + s * (-.15 - j * .30) * -1
+            m.rod(c, c + V(-s * abs(cos(a)) * .75, sin(a) * .75, .01), .006, C("#ffffff"), 0, 5)
+        for q in (.25, .45, .65):
+            pts = [c + V(-s * abs(cos(-pi / 2 + s * (.15 + j * .30))) * q, sin(-pi / 2 + s * (.15 + j * .30)) * q, .01) for j in range(5)]
+            for u, v in zip(pts, pts[1:]):
+                m.rod(u, v, .005, C("#ffffff"), 0, 5)
 
 
 def basket(m, o, note=True, lift=0.0):
@@ -329,7 +390,7 @@ def tvcam(m, o, yaw, t):
         m.rod(o + V(.45 * cos(a), 0, .45 * sin(a)), o + V(0, 1.30, 0), .03, k, 0, 7)
     b = lambda p, s, c: box(m, o + V(0, 1.55, 0), R, p, s, c)
     b((0, 0, 0), (.42, .46, .95), k); b((0, .32, -.1), (.12, .18, .5), k); m.shape(o + V(0, 1.55, 0) + R @ V(0, 0, .47), [.17, .17, .21, .21, .17], [0, .2, .22, .4, .4], C("#1d1f28", METAL), 0, R @ tilt(pi / 2), 23)
-    m.shape(o + V(0, 1.55, 0) + R @ V(0, 0, .80), [.16, .01], [0, .03], C("#6fb4d8", GLASS), 0, R @ tilt(pi / 2), 19); b((-.27, .15, -.2), (.12, .12, .12), C("#ff3030", GLOW) if sin(t * 6) > -.3 else C("#5b1010"))
+    m.shape(o + V(0, 1.55, 0) + R @ V(0, 0, .80), [.165, .12, .001], [0, .025, .035], C("#6fb4d8", METAL), 0, R @ tilt(pi / 2), 23); b((-.27, .15, -.2), (.12, .12, .12), C("#ff3030", GLOW) if sin(t * 6) > -.3 else C("#5b1010"))
 
 
 def world(m):

@@ -268,6 +268,8 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         )
         if self.quality == 2160:
             samples *= 2
+        if self.scene.fps == 60 and self.quality != 540:
+            samples = max(3, samples // 2)
         if still:
             samples = 1
         shutter = 0.253 if quick else 0.23

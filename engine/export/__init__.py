@@ -27,7 +27,7 @@ def _label(text):
 
 def caption(frame, t, words):
     i = next((i for i in reversed(range(len(words))) if words[i]["s"] <= t + 0.016), -1)
-    if i < 0 or t > words[i]["e"] + 0.3:
+    if i < 0 or t > words[i]["e"] + 0.18:
         return
     word = words[i]["w"].strip('" ')
     if (
@@ -48,7 +48,7 @@ def caption(frame, t, words):
     w, h = [max(1, round(a * scale)) for a in im.shape[1::-1]]
     data = cv.resize(im, (w, h), interpolation=cv.INTER_AREA if scale < 1 else cv.INTER_CUBIC)
     x = (W - w) // 2
-    y = int((0.9 if wide else 0.685) * H) - h // 2
+    y = int((0.9 if wide else 0.735) * H) - h // 2
     roi = frame[y : y + h, x : x + w]
     roi[:] = roi + data[:, :, 3:] / 255.0 * (data[:, :, 2::-1].astype(float) - roi)
 

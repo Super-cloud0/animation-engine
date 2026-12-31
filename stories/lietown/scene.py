@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import people as P  # noqa: E402
 import sets as Z  # noqa: E402
-from acting import WORDS, Actor, kf  # noqa: E402
+from acting import HAND, WORDS, Actor, kf  # noqa: E402
 from city import HALL, HOME  # noqa: E402
 from sets import AT, K, ST  # noqa: E402
 
@@ -24,7 +24,8 @@ z_ = lambda k: M[k][1]
 W = lambda k, w: next(q["s"] for q in WORDS if q["w"].lower().startswith(w) and q["s"] >= a_(k) - .06)
 DROP, END, BEAT = a_("drop"), a_("end"), M["beat"][0]
 B = lambda n: DROP + n * BEAT
-CUT = lambda n: (round(B(n) * 30) - .6) / 30                    # just before the first frame of the shot that starts on beat n
+FPS = 60
+CUT = lambda n: (round(B(n) * FPS) - .6) / FPS                    # just before the first frame of the shot that starts on beat n
 Y = .04
 N = P.NPCS
 SHOTS = []
@@ -83,11 +84,11 @@ rep0 = Actor(N[1], 4, pos=(-5.85, Y, -3.15), yaw=[(0, -1.05)], turn=[(0, 0), (W(
 skater = Actor(N[7], 2, pos=(-7.0, Y, -3.4), yaw=[(0, .25)], face=[(0, "smile+talk"), (W("small", "floor"), "squint"), (W("small", "floor") + .5, "sad")], R=[(0, "chest"), (3.9, "head", .25)], L=[(0, "phone")],
                nod=[(0, 0), (W("small", "floor") + .05, .18, .15), (W("small", "floor") + .45, 0)], bob=[(0, 0), (W("small", "floor") + .02, -.14, .10), (W("small", "floor") + .35, 0, .25)], turn=[(0, .1), (4.45, -.5, .25)])
 mayor0 = Actor(P.MAYOR, 3, pos=(0, .925, 41.35), yaw=[(0, pi)], face=[(0, "smile")], nod=[(0, -.12), (9.2, -.18)], L=[(0, "rest"), (9.2, "wide", .5)], R=[(0, "rest"), (9.2, "wide", .5)], lean=[(0, 0), (9.2, -.06, .5)])
-dad1 = Actor(P.DAD, 5, pos=(-.70, Y, -3.2), yaw=[(0, .12)], face=[(0, "smile")], L=[(0, "rest"), (a_("one") - .05, "wave", .25), (a_("never") + .5, "rest")], R=[(0, "rest"), (a_("never") + .4, "hips")], bank=[(0, 0), (a_("one"), .06), (a_("never") + .4, -.02)])
-ryu1 = Actor(P.RYU, 6, pos=(.74, Y, -3.05), yaw=[(0, -.12)], face=[(0, "smile"), (a_("laughs"), "sad")], turn=[(0, 0), (a_("one") + .2, -.5), (a_("laughs") + .1, .3)], L=[(0, "rest")], R=[(0, "rest"), (a_("one") + .3, "hips")])
+dad1 = Actor(P.DAD, 5, pos=(-1.00, Y, -2.38), yaw=[(0, .12)], face=[(0, "smile")], L=[(0, "rest"), (a_("one") - .05, "wave", .25), (a_("never") + .5, "rest")], R=[(0, "rest"), (a_("never") + .4, "hips")], bank=[(0, 0), (a_("one"), .06), (a_("never") + .4, -.02)])
+ryu1 = Actor(P.RYU, 6, pos=(.38, Y, -2.32), yaw=[(0, -.12)], face=[(0, "smile"), (a_("laughs"), "sad")], turn=[(0, 0), (a_("one") + .2, -.5), (a_("laughs") + .1, .3)], L=[(0, "rest")], R=[(0, "rest"), (a_("one") + .3, "hips")])
 JEER = [(-1.5, 1.6, 0, .9), (-.35, 2.0, 5, .15), (.85, 1.7, 7, -.35), (1.9, 1.9, 1, -.8), (-2.5, 2.5, 6, .9), (.25, 3.1, 3, 0)]
 jeer = [Actor(N[i], 7 + j, pos=(x, 0, z - .2), yaw=[(0, pi + y * .6)], turn=[(0, 0), (13.4 + .1 * j, .5 if j % 2 else -.5)], laugh=[(0, 0), (a_("laughs") + .1 + .07 * j, 1)], face=[(0, "smile"), (a_("laughs") + .1 + .06 * j, "laugh")],
-              R=[(0, "rest"), (a_("laughs") + .15 + .05 * j, "point" if j % 2 == 0 else "belly", .3)], L=[(0, "rest"), (a_("laughs") + .3, "belly", .3)]) for j, (x, z, i, y) in enumerate(JEER)]
+              R=[(0, "rest"), (a_("laughs") + .15 + .05 * j, "point" if j % 2 == 0 else "belly", .3)], L=[(0, "rest"), (a_("laughs") + .3, "belly" if j % 2 == 0 else "hips", .3)]) for j, (x, z, i, y) in enumerate(JEER)]
 
 # --- kitchen
 RS, DS = K + V(-1.05, 0, .06), K + V(1.05, 0, .06)
@@ -123,7 +124,7 @@ mayor1 = Actor(P.MAYOR, 3, "mayor", pos=(0, .925, 41.50), yaw=[(0, pi), (tsy - .
 UP = V(1.22, .80, 41.05)
 micpos = lambda t: ryu7.head(t) + V(-.10, -.34, -.62)
 ryu7 = Actor(P.RYU, 6, pos=UP, yaw=[(0, pi + .85), (tmc - .1, pi + .15, .35), (tra + .6, pi - .05, .4)], turn=[(0, .1), (tsy + 1.2, -.1), (tgv + .9, .25), (tri + .1, -.35, .3), (tnm - .1, .0, .25), (ttu, .0)], nod=[(0, -.16), (tgv + 1.0, .12, .4), (tmc + .4, 0, .3), (tri + .5, .08), (tnm + .3, -.04), (ttr, .02)],
-             face=[(0, "determined"), (tgv + .5, "neutral"), (tmc, "determined"), (tnm + .95, "neutral"), (tra - .1, "smile")], R=[(0, "rest"), (tmc + .05, "mic", .3), (ttr + .2, "rest", .4)], L=[(0, "rest"), (tri + .05, "open", .3), (tri + .5, "rest"), (tra + .3, "chest", .5)], lean=[(0, 0), (tnm, .07, .2), (tnm + .7, 0)])
+             face=[(0, "determined"), (tgv + .5, "neutral"), (tmc, "determined"), (tnm + .95, "neutral"), (tra - .1, "smile")], R=[(0, "rest"), (tmc + .05, "mic", .3), (ttr + .15, "miclow", .45)], L=[(0, "rest"), (tri + .05, "open", .3), (tri + .5, "rest"), (tra + .3, "chest", .5)], lean=[(0, 0), (tnm, .07, .2), (tnm + .7, 0)])
 ryu7.voice = tuple((a, b) for a, b in __import__("acting").SPOKEN["ryu"] if tri - .05 < a < z_("notmy"))
 CROWD = [(x, z - 1.6) for x, z in [(-1.75, 36.0), (1.80, 35.8), (-2.75, 35.3), (2.85, 35.1), (-1.9, 34.4), (1.95, 34.2), (-3.0, 33.7), (3.1, 33.6), (-1.65, 32.9), (1.7, 32.6), (-2.7, 32.2), (2.8, 31.9), (-1.9, 31.1), (1.95, 30.9)]]
 crowd = []
@@ -152,11 +153,21 @@ ryu9.voice = tuple((a, b) for a, b in __import__("acting").SPOKEN["ryu"] if tde 
 dad5 = Actor(P.DAD, 5, "dad", pos=DS, yaw=[(0, -1.02), (tbi - .28, -.60, .3)], sit=[(0, 1)], face=[(0, "smile"), (g_one + .02, "surprised"), (tbi - .05, "determined")], turn=[(0, -.2), (tsoo + .2, -.4), (g_one + .1, 0, .15), (tbi - .28, .0, .3)], nod=[(0, .05), (g_one + .05, -.3, .15), (tbi - .1, .12, .3)],
              lean=[(0, .06), (tsp, .12), (tbi - .1, .02, .2), (tbi + 1.2, .20, .5)], R=[(0, "table"), (tsp, "open", .3), (tde, "table"), (g_one + .05, "head", .2), (tbi - .1, "table", .2), (tbi + .3, "point", .3)], L=[(0, "bowl"), (g_one + .05, "wide", .2), (tbi - .1, "table", .2)], shake=[(0, 0), (g_one, 1), (g_one + .35, 0), (tbi + 1.3, .35, .6)])
 # --- the edit
-E0 = V(0, Y, -3.1)
-dadE = Actor(P.DAD, 5, pos=E0, yaw=[(0, 0)], face=[(0, "determined")], nod=[(0, .16), (B(2), .06, .1), (B(6), .10, .1), (B(12), -.05, .1), (B(14), .20, .3)], L=[(0, "rest"), (CUT(6), "cross", .01), (CUT(12), "wide", .01), (CUT(14), "rest", .01)], R=[(0, "rest"), (CUT(6), "cross2", .01), (CUT(12), "wide", .01), (CUT(14), "rest", .01)],
-             bob=[(0, 0)] + [(B(i), -.07 if i % 2 == 0 else .03, .16) for i in range(18)], turn=[(0, 0), (B(2), .0), (B(8), 0)] + [(B(14 + i), (.10, -.10)[i % 2], .2) for i in range(4)])
+E0 = V(0, Y, -2.38)
+dadE = Actor(P.DAD, 5, pos=E0, yaw=[(0, 0)], face=[(0, "determined")], nod=[(0, .16), (B(2), .06, .1), (B(8), .10, .1), (B(14), -.05, .1), (B(16), .20, .3)], L=[(0, "rest"), (CUT(8), "cross", .01), (CUT(14), "wide", .01), (CUT(16), "rest", .01)], R=[(0, "rest"), (CUT(8), "cross2", .01), (CUT(14), "wide", .01), (CUT(16), "rest", .01)],
+             bob=[(0, 0)] + [(B(i), -.07 if i % 2 == 0 else .03, .16) for i in range(20)], turn=[(0, 0), (B(2), .0), (B(8), 0)] + [(B(16 + i), (.10, -.10)[i % 2], .2) for i in range(4)])
 dadW = Actor(P.DAD, 5, pos=E0 + V(0, 0, 0), yaw=[(0, 0)], move=[(B(2) - .4, B(5.4), (0, 0, -.6)), (B(10) - .4, B(13), (0, 0, 2.0))], face=[(0, "determined")], nod=[(0, .14)], floor=lambda x, z: Y if z < -2.05 else -.07)
 ryuE = Actor(P.RYU, 6, pos=V(.9, -.07, .8), yaw=[(0, pi - .25)], face=[(0, "surprised")], L=[(0, "head")], R=[(0, "head")], shake=[(0, .8)], lean=[(0, -.10)], nod=[(0, -.1)])
+
+
+crowdE = [Actor((N + [P.npc(40 + i) for i in range(8)])[(j * 5 + 1) % 16], 60 + j, pos=(x, -.07 if z < 5.2 else 0, z), yaw=[(0, pi - .12 * x)], face=[(0, "surprised")], shake=[(0, .25)], nod=[(0, -.12)], L=[(0, ("head", "face", "rest")[j % 3])], R=[(0, ("head", "face", "point")[(j + j // 3) % 3])],
+                jump=[(B(12), B(12.7), .12), (B(13), B(13.7), .16)]) for j, (x, z) in enumerate(((-1.55, 5.6), (-.35, 5.9), (.85, 5.6), (2.0, 5.9), (-2.7, 6.0), (-.95, 7.0), (.25, 7.1), (1.45, 7.0), (-2.1, 7.2)))]
+
+
+def too_near(s, a):
+    """A bystander right in front of the lens would only be a coloured blur."""
+    x, _, z = a.k["pos"]
+    return any(np.hypot(x - e[0], z - e[2]) < 2.6 for e in EYES[s])
 
 
 def draw(m, t, *actors):
@@ -189,6 +200,8 @@ def animate(m, t):
     elif s in ("s_mayor", "s_mayor2"):
         draw(m, t, mayor0)
         for i, (x, z) in enumerate(CROWD[:10]):
+            if any(np.hypot(x - e[0], z - e[2]) < 2.6 for e in EYES[s]):
+                continue
             draw(m, t, Actor((N + [P.npc(40 + k) for k in range(8)])[(i * 5 + 2) % 16], 30 + i, pos=(x, 0, z), yaw=[(0, 0)], nod=[(0, -.3)], R=[(0, "cheer" if i % 2 else "clap" if False else "rest")], L=[(0, "cheer" if i % 3 == 0 else "rest")]))
     elif s in ("s_one", "s_never"):
         draw(m, t, dad1, ryu1)
@@ -199,16 +212,20 @@ def animate(m, t):
         sw = (ease(ts, ts + .3, t) * (1 - ease(tl - .1, tl + 1.2, t)) if not late else ease(g_one, g_one + .1, t) * (1 - ease(g_one + .5, g_one + 1.4, t)))
         Z.lampshade(m, t, .5 * sw)
         jj = V(0, .02 * abs(sin(t * 47)), 0) * sw
-        Z.soup(m, K + V(-.42, 1.105, .28) + jj, t, .9); Z.soup(m, K + V(.42, 1.105, .28) + jj, t, .9)
+        BL = [K + V(s * .573, 1.105, .353) + jj for s in (-1, 1)]
+        for q in BL:
+            Z.soup(m, q, t, .9)
         if not late:
             Z.cake(m, K + V(0, 1.105, -.28) + jj, t)
         draw(m, t, *((ryu9, dad5) if late else (ryu2, dad2)))
-        for A in ((ryu9, dad5) if late else (ryu2, dad2)):                      # spoons
+        for A, q in zip((ryu9, dad5) if late else (ryu2, dad2), BL):                      # spoons: in the hand or in the bowl
             S = A.state(t)
-            h = A.hand(1, t, S)
-            if h[1] > K[1] + 1.22 and np.linalg.norm(h - A.head(t)) < .9 and "surprised" not in A.face(t, False):
-                d = A.frames(S)[1]
-                m.rod(h - d @ V(.02, .10, 0), h + d @ V(-.12, .10, .06), .017, P.C("#e9e4dc", P.METAL), 0, 7)
+            h, d = A.hand(1, t, S), A.frames(S)[1]
+            if np.linalg.norm(h - (A.frames(S)[2] + d @ V(*HAND["spoon"]))) < .10:
+                mouth = A.head(t) + P.rot(S["yaw"] + S["turn"]) @ tilt(S["nod"]) @ V(0, -.17, .47)
+                Z.spoon(m, h - (mouth - h) * .25, h + (mouth - h) * .92)
+            else:
+                Z.spoon(m, q + V(.19 * np.sign(q[0] - K[0]), .33, -.10), q + V(.02, .13, .02))
         if sw > .1:
             for i in range(5):
                 u = (t * 1.7 + i * .2) % 1
@@ -237,27 +254,32 @@ def animate(m, t):
             if t < tsg + .5:
                 Z.paper(m, c, tilt(-1.0) @ rot(pi), .58, .42)
             else:                                                             # crushed in the fist
-                m.ball(ryu5.head(t) + V(.0, -.55, .50), (.13, .11, .11), P.C("#fdf3dc", P.PLANK), n=9, m=6)
+                q = (ryu5.hand(0, t, ryu5.state(t)) + ryu5.hand(1, t, ryu5.state(t))) / 2 + V(0, .10, .02)
+                for i in range(7):
+                    m.box(q + .045 * V(sin(i * 2.4), cos(i * 1.7), sin(i * 3.1)), V(.17, .13, .15), P.C("#fdf3dc" if i % 2 else "#efe0bd"), 0, roll(i * 1.1) @ tilt(i * .8))
             draw(m, t, ryu5)
     elif where == "hall":
         Z.lectern(m, V(0, .925, 40.86), pi)
-        for d in (-1, 1):
+        for d in (-1, 1) if s not in ("s_turn", "s_wait") else ():
             Z.tvcam(m, V(2.15 * d, 0, 37.3), -.42 * d if t < tsh else -.30 * d, t)
-        draw(m, t, mayor1, *crowd)
-        draw(m, t, ryu7 if t > tsy - .2 else ryu6)
-        if t > tnm - 9 and t < tcr and t > ttu - 1:
+        draw(m, t, mayor1, *[a for a in crowd if not too_near(s, a)])
+        if s not in ("s_tv", "s_turn", "s_wait", "s_fall"):
+            draw(m, t, ryu7 if t > tsy - .26 else ryu6)
+        if ttu - 1 < t < tcr and s != "s_wait":
             draw(m, t, dad3)
-        if tmc + .15 < t < ttr + .3:
+        if tmc + .15 < t < tra - .05:
             S = ryu7.state(t)
             h = ryu7.hand(1, t, S)
-            up_ = ryu7.head(t) + V(0, -.16, 0) - h
+            up_ = ryu7.head(t) + ryu7.frames(S)[1] @ V(0, -.10, .62) - h
             up_ /= np.linalg.norm(up_)
-            m.rod(h - up_ * .10, h + up_ * .20, .040, P.C("#2a2530", P.METAL), 0, 11); m.ball(h + up_ * .26, .080, P.C("#8f94a6", P.KNIT), n=15, m=11)
+            h = h - ryu7.frames(S)[1] @ V(0, 0, .03)
+            m.rod(h + up_ * .02, h + up_ * .24, .040, P.C("#2a2530", P.METAL), 0, 13); m.ball(h + up_ * .235, .052, P.C("#d9d4e0", P.METAL), n=13, m=9); m.ball(h + up_ * .30, .085, P.C("#8f94a6", P.KNIT), n=15, m=11)
         if s in ("s_crack", "s_fall", "s_mshock"):
             Z.crackline(m, t, ease(tcr + .55, tcr + 1.5, t))
             for i in range(5):
-                Z.dust(m, HALL + V(-3 + 1.5 * i, 7 + (i * 7) % 5, -4.5), (t - t_fall - .5 - .22 * i) / 1.5, 6.0, 60, i)
-            Z.dust(m, HALL + V(0, 1.0, -5.5), (t - t_fall - 1.0) / 2.0, 9.0, 60, 9)
+                Z.dust(m, HALL + V(-3 + 1.5 * i, 7 + (i * 7) % 5, -4.5), (t - t_fall - .5 - .22 * i) / 1.5, 3.6, 90, i)
+            Z.dust(m, HALL + V(0, 1.0, -5.5), (t - t_fall - 1.0) / 2.0, 6.0, 110, 9)
+            Z.debris(m, HALL + V(0, 0, -4.5), t - t_fall - .5)
     elif s in ("s_porch", "s_know", "s_down"):
         draw(m, t, dad4, ryu8)
         Z.dust(m, HOME + V(0, 2.9, 2.7), (t - g_down - .88) / 1.0, 3.6, 80)
@@ -266,29 +288,48 @@ def animate(m, t):
     elif where == "edit":
         i = next((j for j, q in enumerate(EDIT) if q[0] == s), 0)
         if s in ("e_walk", "e_walk2"):
-            draw(m, t, dadW)
+            HH = dadW.draw(m, t)
         elif s == "e_ryu":
             draw(m, t, ryuE)
+        elif s == "e_crowd":
+            draw(m, t, *crowdE)
         else:
-            draw(m, t, dadE)
-        if s in ("e_face", "e_stare", "e_hero"):                                # eyes catch fire
-            H_ = P.rot(dadE.state(t)["yaw"] + dadE.state(t)["turn"]) @ tilt(dadE.state(t)["nod"])
-            g = sat((t - B(0)) / BEAT * .5) if s == "e_face" else 1.0
+            HH = dadE.draw(m, t)
+        if s not in ("e_ryu", "e_crowd"):                                       # eyes catch fire
+            H_ = HH[1]
+            g = sat((t - B(0)) / BEAT * .5 + .02) if s == "e_face" else 1.0
             for d in (-1, 1):
-                q = dadE.head(t) + H_ @ (V(.128 * d, .000, .372) * 1.03)
+                q = HH[0] + H_ @ (V(.128 * d, .000, .372) * 1.03)
                 m.ball(q, V(.050, .070, .022) * g * (1 + .10 * sin(t * 31)), P.C("#ff2a1a", P.GLOW), 0, H_, 15, 11)
                 m.ball(q + H_ @ V(0, 0, .012), V(.024, .036, .016) * g, P.C("#fff0c0", P.GLOW), 0, H_, 11, 8)
-        for k in range(18):
+        for k in range(20):
             Z.dust(m, HOME + V(0, 5.4 + 2.7 * k, 2.6), (t - B(k)) / .8, 3.4, 30, k)
-        u = (np.arange(26) / 26 + t * .55) % 1                                   # aura
-        r = np.random.default_rng(3).uniform(0, 1, (3, 26))
-        c = (dadW if s in ("e_walk", "e_walk2") else dadE).state(t)["p"]
-        if s != "e_ryu":
-            m.air.emit(np.stack((c[0] + (r[0] - .5) * 2.6, c[1] + u * 3.6, c[2] + (r[1] - .5) * 1.2 - .5), 1), .05 + .08 * r[2], .55 * (1 - u), 2, u)
+        if s not in ("e_ryu", "e_crowd"):                                      # the aura: rising sparks, rings on the ground at every kick
+            u = (np.arange(60) / 60 + t * .75) % 1
+            r = np.random.default_rng(3).uniform(0, 1, (3, 60))
+            c = (dadW if s in ("e_walk", "e_walk2") else dadE).state(t)["p"]
+            w = .75 + .55 * r[0]
+            a = r[1] * 2 * pi + t * 1.6
+            beat_ = np.exp(-(((t - B(0)) / BEAT) % 1) * 3)
+            on = ease(B(1), B(2), t) if s == "e_face" else 1.0
+            for i in range(26):                                                # a blazing outline behind him
+                x = -1 + 2 * (i + .5) / 26
+                lick = .5 + .5 * sin(t * 13 + i * 2.3) * sin(t * 7.1 + i * 1.1)
+                big = (1 - .45 * abs(x)) * (.75 + .45 * lick + .35 * beat_) * on
+                for q, z, k in ((1.0, -.62, "#d81420"), (.72, -.52, "#ff5a1c"), (.42, -.44, "#ffc24a")):
+                    P.lock(m, V(c[0] + x * 1.02 * (.55 + .45 * q), c[1] + (.2 + 1.3 * (1 - x * x)) * q, c[2] + z), V(.42 * x + .12 * sin(t * 9 + i), 1, 0), 2.1 * big * q + .02, .26 * q * on + .004, P.C(k, P.GLOW), .35)
+            for i in range(60):
+                z = (.012 + .030 * r[2][i]) * (1 - u[i] ** 2)
+                m.ball(V(c[0] + w[i] * np.cos(a[i]), c[1] + u[i] * 3.8, c[2] + w[i] * np.sin(a[i]) * .7 - .15), (z, z * (1.6 + 2.5 * r[0][i]), z), P.C(("#ff4a1c", "#ffb040", "#ff2a3a")[i % 3], P.GLOW), n=7, m=5)
+            for k in range(3):
+                v = ((t - B(0)) / BEAT + k * .0) % 1 + k
+                if v < 2.2 and (t - B(0)) / BEAT >= k:
+                    q = .5 + 2.6 * (1 - (1 - v / 2.2) ** 2)
+                    m.shape(V(c[0], c[1] + .02 + .004 * k, c[2]), [q, q + .10 * (1 - v / 2.2) + .004, q + .10 * (1 - v / 2.2) + .004], [0, .012, 0], P.C("#ff3a22", P.GLOW), 0, np.eye(3), 49)
 
 
 # ================= camera =================
-PLACE = {}
+PLACE, EYES = {}, {}
 
 
 def shot(name, place, t, keys, light="day", c=(0, 0, -4), size=20, sd=.12, hand=1.0, rim=1.0):
@@ -309,6 +350,7 @@ def shot(name, place, t, keys, light="day", c=(0, 0, -4), size=20, sd=.12, hand=
         ks.append((q, tuple(lerp(k0[1], k1[1], e) + w), tuple(lerp(k0[2], k1[2], e) + w * .5), lerp(k0[3], k1[3], e), *bk))
     SHOTS.append(Shot(name, t, ks, light=light, shadow=(tuple(np.asarray(c, float)), size), sd=sd, rim=rim))
     PLACE[name] = place
+    EYES[name] = [k[1] for k in ks]
 
 
 def close(actor, t, o, aim=(0, 0, 0)):
@@ -329,7 +371,7 @@ shot("s_hide", "street", hd, [(hd, L_ + V(5.5, top + 9.5, 7.5), L_ + V(1.6, top 
 my = a_("mayor") - .14
 shot("s_mayor", "hall", my, [(my, (.9, 1.5, 36.3), (0, 2.2, 41.4), 44), (9.05, (.7, 1.3, 36.0), (0, 2.6, 41.4), 48), (9.75, (.6, .9, 29.0), (0, 24, 46), 78), (10.5, (.6, .9, 28.6), (0, 26, 46), 79)], light="plaza", c=(0, 0, 40), size=26)
 on = a_("one") - .08
-shot("s_one", "street", on, [(on, (.6, 1.55, 3.9), (-.05, 2.1, -6), 52), (z_("never") + .02, (.35, 1.6, 1.6), (-.15, 1.95, -6), 47)], c=(0, 0, -5), size=15)
+shot("s_one", "street", on, [(on, (.45, 1.55, 4.6), (-.33, 2.05, -6), 52), (z_("never") + .02, (.05, 1.6, 2.5), (-.40, 1.85, -6), 48)], c=(0, 0, -5), size=15)
 la = a_("laughs") - .05
 shot("s_laughs", "street", la, [(la, (-.4, 1.9, -5.2), (.2, 1.45, 2.5), 60), (15.0, (-.2, 1.75, -4.7), (.2, 1.5, 2.5), 58)], light="plaza", c=(0, 0, 0), size=13)
 # kitchen
@@ -340,7 +382,7 @@ e, f = close(ryu2, 18.6, (1.55, .12, 2.5), (.05, -.16, 0)); e2, _ = close(ryu2, 
 shot("s_why", "kitchen", tq - .10, [(tq - .1, e, f, 38), (ty - .12, e2, f + V(0, .03, 0), 36)], **IN)
 e, f = close(dad2, 20.4, (-1.45, .05, 2.5), (-.03, -.14, 0)); e2, _ = close(dad2, 20.4, (-1.10, .0, 1.75))
 shot("s_mother", "kitchen", ty - .12, [(ty - .12, e, f, 38), (tm + .5, lerp(e, e2, .6), f, 37), (ts - .06, e2, f, 35)], **IN)
-shot("s_shake", "kitchen", ts - .06, [(ts - .06, K + V(-.6, 2.0, 6.4), K + V(0, 1.8, 0), 47, -3), (th - .05, K + V(.4, 2.1, 5.9), K + V(0, 1.85, 0), 48, 4)], hand=6, sd=.05, **IN)
+shot("s_shake", "kitchen", ts - .06, [(ts - .06, K + V(-.5, 2.0, 7.2), K + V(0, 1.8, 0), 49, -3), (th - .05, K + V(.4, 2.1, 6.9), K + V(0, 1.85, 0), 49, 4)], hand=6, sd=.05, **IN)
 shot("s_grow", "street", th - .05, [(th - .05, (1.4, 1.2, 6.8), (-.1, 3.0, -7), 58), (g_hun + .25, (1.5, 1.0, 7.4), (-.1, 6.0, -8), 64), (g_hun + 1.35, (1.9, .7, 9.2), (-.1, 31, -9), 82), (tl - .1, (2.0, .7, 9.4), (-.1, 33, -9), 83)], c=(0, 0, -3), size=20, hand=2.4)
 e, f = close(ryu2, 26.4, (1.35, .15, 2.25), (.05, -.12, 0)); e2, _ = close(ryu2, 26.4, (1.05, .05, 1.65))
 shot("s_lied", "kitchen", tl - .10, [(tl - .1, e, f, 37), (te - .08, e2, f, 36)], **IN)
@@ -366,11 +408,11 @@ shot("s_are", "hall", tar - .08, [(tar - .08, (1.08, 1.80, 32.9), (-.12, 2.0, 40
 e, f = close(mayor1, 38.5, (.75, -.25, -3.3), (0, -.22, 0)); e2, _ = close(mayor1, 38.5, (.35, -.15, -2.45))
 shot("s_boy", "hall", tby - .10, [(tby - .1, e, f, 40), (tsh - .08, e2, f + V(0, .05, 0), 38)], **PL)
 shot("s_tower", "hall", tsh - .08, [(tsh - .08, (1.0, 1.45, 33.4), (0, 3.4, 42), 50), (g_tow - .05, (1.0, 1.3, 33.2), (0, 5, 43), 55), (g_tow + 1.0, (.8, .9, 30.0), (0, 27, 46), 80), (a_("tv") - .03, (.8, .9, 29.7), (0, 28, 46), 81)], hand=2, **PL)
-shot("s_tv", "hall", a_("tv") - .03, [(a_("tv") - .03, (-3.1, 2.0, 40.6), (.7, 1.45, 34.0), 52), (tsy - .24, (-2.6, 1.9, 40.2), (.7, 1.45, 34.0), 50)], light="day", c=(0, 0, 35), size=12)
+shot("s_tv", "hall", a_("tv") - .03, [(a_("tv") - .03, (-3.1, 2.0, 40.8), (.1, 1.40, 34.0), 54), (tsy - .24, (-2.7, 1.9, 40.5), (.1, 1.40, 34.0), 51)], light="day", c=(0, 0, 35), size=12)
 mid = lambda t: (ryu7.head(t) + mayor1.head(t)) / 2
 q = mid(tsy + .8)
-shot("s_say", "hall", tsy - .24, [(tsy - .24, q + V(.75, -.05, -4.1), q + V(0, -.25, 0), 42), (tgv - .06, q + V(.55, -.02, -3.5), q + V(0, -.18, 0), 40)], **PL)
-e, f = close(mayor1, tgv + .9, (1.05, .10, -2.6), (.05, -.12, 0)); e2, _ = close(mayor1, tgv + .9, (.85, .05, -2.0))
+shot("s_say", "hall", tsy - .24, [(tsy - .24, q + V(.75, -.05, -5.0), q + V(0, -.25, 0), 42), (tgv - .06, q + V(.55, -.02, -4.4), q + V(0, -.20, 0), 40)], **PL)
+e, f = close(mayor1, tgv + .9, (1.05, .05, -3.3), (.12, -.20, 0)); e2, _ = close(mayor1, tgv + .9, (.85, .02, -2.7))
 shot("s_give", "hall", tgv - .06, [(tgv - .06, e, f, 38), (tmc - .08, e2, f, 36)], **PL)
 e, f = close(ryu7, tmc + .8, (-.55, .0, -3.0), (0, -.26, 0)); e2, _ = close(ryu7, tmc + .8, (-.35, -.05, -2.2))
 shot("s_mic", "hall", tmc - .08, [(tmc - .08, e, f, 40), (tnm - .06, e2, f + V(0, .08, 0), 38)], **PL)
@@ -384,8 +426,8 @@ e, f = close(ryu7, ttr + .5, (-.75, .05, -2.9), (0, -.15, 0)); e2, _ = close(ryu
 shot("s_truth", "hall", ttr - .08, [(ttr - .08, e, f, 38), (tra - .08, e2, f, 36)], **PL)
 e, f = close(dad3, tra + .8, (.75, .05, 3.0), (0, -.18, 0)); e2, _ = close(dad3, tra + .8, (.35, .0, 2.1))
 shot("s_raised", "hall", tra - .08, [(tra - .08, e, f, 40), (tcr - .10, e2, f + V(0, .06, 0), 36)], light="day", c=(-.5, 0, 27), size=9)
-e, f = close(mayor1, tcr + .5, (.9, -.35, -3.0), (0, -.05, 0))
-shot("s_mshock", "hall", tcr - .10, [(tcr - .1, e, f, 40), (tcr + .85, e + V(-.4, -.1, .5), f + V(0, .15, 0), 42)], hand=2, **PL)
+e, f = close(mayor1, tcr + .5, (.9, -.15, -2.9), (0, -.22, 0))
+shot("s_mshock", "hall", tcr - .10, [(tcr - .1, e, f, 40), (tcr + .85, e + V(-.4, -.1, .5), f + V(0, .05, 0), 42)], hand=2, **PL)
 shot("s_fall", "hall", tcr + .85, [(tcr + .85, (.8, 2.6, 24.0), (0, 24, 46), 76), (t_fall + 1.2, (.6, 2.8, 22.0), (0, 23, 48), 77), (tso - .12, (.4, 3.0, 20.5), (0, 13, 47), 74)], hand=4, light="plaza", c=(0, 0, 36), size=26)
 # home
 EV = dict(light="evening", c=(0, 0, -5), size=11)
@@ -403,14 +445,15 @@ shot("s_bitch", "kitchen", tbi - .28, [(tbi - .28, e, f, 40), (tbi + .5, lerp(e,
 NI = dict(light="edit", c=(0, 0, -3), size=12, rim=1.25)
 hE = dadE.head(B(1))
 EDIT = [("e_face", 0, [(0, hE + V(.05, -.10, 2.6), hE + V(0, -.05, 0), 34), (2, hE + V(.0, -.06, 1.7), hE, 32)]),
-        ("e_walk", 2, [(2, V(.5, .45, 3.2), V(0, 2.3, -4), 58, 6), (4, V(.2, .40, 2.6), V(0, 2.4, -4), 56, -4)]),
+        ("e_walk", 2, [(2, V(.5, .45, 3.6), V(0, 2.3, -4), 58, 6), (4, V(.2, .40, 3.0), V(0, 2.4, -4), 56, -4)]),
         ("e_side", 4, [(4, hE + V(2.0, -.2, 2.5), hE + V(0, .02, 0), 42), (6, hE + V(1.2, .0, 2.4), hE + V(0, .06, 0), 39)]),
-        ("e_spin", 6, [(6, hE + V(-2.6, -.5, 2.4), hE + V(0, -.08, 0), 47, -8), (8, hE + V(2.6, -.6, 2.6), hE + V(0, -.08, 0), 47, 8)]),
-        ("e_ryu", 8, [(8, ryuE.head(B(9)) + V(-.7, .1, -2.5), ryuE.head(B(9)) + V(0, -.12, 0), 38), (10, ryuE.head(B(9)) + V(-.4, .0, -1.7), ryuE.head(B(9)), 34)]),
+        ("e_ryu", 6, [(6, ryuE.head(B(7)) + V(-.7, .1, -2.5), ryuE.head(B(7)) + V(0, -.12, 0), 38), (8, ryuE.head(B(7)) + V(-.4, .0, -1.7), ryuE.head(B(7)), 34)]),
+        ("e_spin", 8, [(8, hE + V(-2.6, -.5, 2.4), hE + V(0, -.08, 0), 47, -8), (10, hE + V(2.6, -.6, 2.6), hE + V(0, -.08, 0), 47, 8)]),
         ("e_walk2", 10, [(10, V(-.6, .5, 5.6), V(0, 3.0, -2), 56, -6), (12, V(-.2, .5, 6.2), V(0, 3.0, -2), 54, 4)]),
-        ("e_hero", 12, [(12, V(1.4, .25, 1.4), V(0, 5.0, -6), 74, 5), (14, V(1.0, .2, .8), V(0, 5.6, -6), 78, -3)]),
-        ("e_stare", 14, [(14, hE + V(.0, -.04, 3.1), hE + V(0, -.05, 0), 36), (18.6, hE + V(0, .0, 1.75), hE + V(0, .0, 0), 33)])]
+        ("e_crowd", 12, [(12, V(-.4, 1.9, -.6), V(.1, 1.45, 6.4), 46, 5), (14, V(.2, 1.7, .3), V(.1, 1.5, 6.4), 46, -4)]),
+        ("e_hero", 14, [(14, V(1.4, .25, 2.0), V(0, 5.0, -6), 74, 5), (16, V(1.0, .2, 1.4), V(0, 5.6, -6), 78, -3)]),
+        ("e_stare", 16, [(16, hE + V(.0, -.04, 3.1), hE + V(0, -.05, 0), 36), (20.6, hE + V(0, .0, 1.75), hE + V(0, .0, 0), 33)])]
 for name, b0, ks in EDIT:
-    shot(name, "edit", B(b0) if b0 else DROP, [(B(k[0]), *k[1:]) for k in ks], hand=1.5, **NI)
+    shot(name, "edit", B(b0) if b0 else DROP, [(B(k[0]), *k[1:]) for k in ks], hand=1.5, **dict(NI, light="plaza" if name in ("e_ryu", "e_crowd") else "edit", c=(0, 0, 6) if name == "e_crowd" else (0, 0, -3)))
 
-scene = Scene(length=round(END * 30) / 30, fps=30, shots=SHOTS, world=Z.world, animate=animate, cues=(), music=0, signs=("", "GET RID OF HIM", "LIVE"), shader=P.SHADER)
+scene = Scene(length=round(END * 30) / 30, fps=FPS, shots=SHOTS, world=Z.world, animate=animate, cues=(), music=0, signs=("", "GET RID OF HIM", "LIVE"), shader=P.SHADER)

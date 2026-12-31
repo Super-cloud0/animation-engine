@@ -41,8 +41,8 @@ def hold(keys, t):
 
 # hand targets: outward, up, forward from the hip, in body units
 HAND = dict(chest=(.12, .55, .50), hips=(.60, .16, .10), up=(.66, 1.50, .12), wave=(.74, 1.40, .22), open=(.98, .55, .42), offer=(.42, .55, .84),
-            point=(.42, .86, .98), table=(.34, .20, .66), head=(.50, 1.42, .16), chin=(.16, 1.02, .46), belly=(.14, .30, .50), cross=(-.12, .46, .40), cross2=(-.06, .52, .47),
-            lectern=(.44, .34, .66), fist=(.62, 1.62, .18), throat=(.10, .86, .42), mic=(.16, .74, .50), spoon=(.16, .98, .56), bowl=(.26, .24, .62), cheer=(.72, 1.55, .05),
+            point=(.42, .86, .98), table=(.36, .66, .52), head=(.50, 1.42, .16), chin=(.16, 1.02, .46), belly=(.22, .28, .44), miclow=(.30, .46, .54), cross=(-.12, .46, .40), cross2=(-.06, .52, .47),
+            lectern=(.44, .34, .66), fist=(.62, 1.62, .18), throat=(.10, .86, .42), mic=(.20, .76, .60), spoon=(.16, .98, .56), bowl=(.40, .66, .52), cheer=(.72, 1.55, .05),
             phone=(.20, .78, .56), back=(.42, .06, -.30), wide=(1.10, .82, .10), camera=(.26, 1.16, .58), reach=(.20, .72, 1.02), basket=(.24, .10, .74), face=(.18, 1.36, .52))
 
 
@@ -163,7 +163,7 @@ class Actor:
             y = max(0.0, t - q[0] - dur * .8)
             e += .10 * sin(min(y * 12, 2 * pi)) * np.exp(-y * 7)
             tgt = world(q[1])
-            mid = B @ V(.10 * d, .03, .10) * g * sin(pi * x)             # hands travel in arcs
+            mid = 0 if isinstance(q[1], str) and q[1] == "table" else B @ V(.10 * d, .03, .10) * g * sin(pi * x)             # hands travel in arcs
             val = val + (tgt - val) * e + mid * min(1, np.linalg.norm(tgt - val) * 1.6)
         return val
 
