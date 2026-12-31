@@ -60,15 +60,64 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){
     if(pat==15){T*=.92+.16*noise(p.xz*.09)+.07*(hash(floor(p.xz*22.))-.5);}
     if(pat==16)T*=.86+.16*step(0.,sin(q.x*70.+q.z*70.)*sin(q.y*38.));
     if(pat==17)T*=.80+.42*smoothstep(-.6,1.,n.y)+.06*sin(q.x*31.)*sin(q.y*29.+q.z*17.);
+    if(pat>=32){
+        int f=pat-32,lady=f/40;f-=lady*40;int mood=f/4,fl=f-mood*4;
+        bool shut=fl==1||fl==3,talk=fl>=2;
+        vec3 S=T;vec2 e=vec2(abs(q.x),q.y);float side=q.x<0.?-1.:1.;
+        vec3 K=vec3(.09,.06,.10);
+        if(q.z>0.){
+            T=mix(T,vec3(.98,.42,.40),(mood==7?.55:.26)*exp(-sq((e.x-.235)*15.)-sq((q.y+.085)*22.)));
+            vec2 c=e-vec2(.128,.005);
+            float ow=mood==2?1.18:1.,er=length(c*vec2(1.55,1.)/ow);
+            if(mood==8||mood==5){if(abs(c.y+5.5*c.x*c.x-.02)<.013&&abs(c.x)<.062)T=K;}
+            else if(shut||mood==3){if(abs(c.y-(mood==3?.0:3.*c.x*c.x)+.012)<.012&&abs(c.x)<.06)T=K;}
+            else{
+                if(mood==2){if(er<.115)T=vec3(1.);if(abs(er-.115)<.007)T=K;if(length(c*vec2(1.2,1.))<.042)T=K;}
+                else{
+                    if(er<.083)T=K;
+                    vec2 g=vec2(c.x*side,c.y);
+                    if(length((g-vec2(-.013,.031))*vec2(1.2,1.))<.021)T=vec3(1.);
+                    if(length(g-vec2(.016,-.032))<.010)T=vec3(.82,.86,1.);
+                    if((mood==4)&&c.y>.034-.42*(c.x+.02)*-1.)T=S;
+                    if(lady==1&&c.x>.028&&abs(c.y-.052-.75*(c.x-.028))<.011&&c.x<.078)T=K;
+                }
+            }
+            float sl=mood==4?.55:mood==6?-.50:mood==2?-.12:-.10,by=.128+(mood==2?.035:0.)-(mood==4?.018:0.);
+            float bw=lady==1?.009:.014;
+            if(abs(q.y-by-sl*(e.x-.128)+1.1*sq(e.x-.128))<bw&&abs(e.x-.128)<.062)T=K;
+            if(talk){
+                float o=.30+.70*abs(sin(tm*11.)*cos(tm*6.3+1.));
+                vec2 u=(q.xy+vec2(0.,.158))*vec2(.92,1.30/o);
+                if(length(u)<.058)T=vec3(.30,.07,.11);if(length(u-vec2(0.,-.030))<.032)T=vec3(.93,.38,.42);
+            }else if(mood==8){
+                float y=q.y+.112;
+                if(y<0.&&length(vec2(q.x,y))<.098)T=vec3(.30,.07,.11);
+                if(y<0.&&y>-.026&&length(vec2(q.x,y))<.094)T=vec3(1.);
+                if(y<-.045&&length(vec2(q.x,(y+.086)*1.4))<.045)T=vec3(.93,.38,.42);
+            }else if(mood==2){if(length((q.xy+vec2(0.,.165))*vec2(1.15,1.))<.044)T=vec3(.30,.07,.11);}
+            else if(mood==6){if(abs(q.y+.150+3.2*q.x*q.x)<.012&&e.x<.072)T=K;}
+            else if(mood==0||mood==3||mood==9){if(abs(q.y+.155)<.011&&e.x<.055)T=K;}
+            else if(mood==4){if(abs(q.y+.150-.22*q.x-1.2*q.x*q.x)<.012&&e.x<.075)T=K;}
+            else if(abs(q.y+.172-3.4*q.x*q.x)<.0125&&e.x<.092)T=K;
+        }
+        T*=mix(vec3(1.,.93,.92),vec3(1.),smoothstep(-.3,.5,nl));
+    }
+    if(pat==8){col=T*1.25+.10;return;}
     col=T*L+.02*grit;
-    if(pat==8)col=T*1.25+.10;
+    if(pat<5||pat==6||pat==16||pat>=32)col+=.05*smoothstep(.86,.98,dot(n,normalize(light+vec3(0.,.5,0.))));
 }
 """
 
 
 # ---------------- soft shapes ----------------
+LINE = 0.0                                                    # outline strength: 0 = clean plastic, 1 = comic
+
+
 def ink(m, p, w=0.02):
     """Dark outline: an inflated back-facing shell."""
+    w = w * LINE
+    if not w:
+        return
     n = normals(p)
     m.add(p + w * n, 3, n=n)
 
@@ -113,8 +162,8 @@ def tube(m, a, joint, b, r, k, line=0.02, n=17):
 
 def blob(m, p, s, k, R=np.eye(3), line=0.02, n=23, mm=15):
     m.ball(p, np.asarray(s, float) * np.ones(3), k, 0, R, n, mm)
-    if line:
-        m.ball(p, np.asarray(s, float) * np.ones(3) + line, 3, 0, R, n, mm)
+    if line * LINE:
+        m.ball(p, np.asarray(s, float) * np.ones(3) + line * LINE, 3, 0, R, n, mm)
 
 
 def lock(m, p, d, L, r, k, flat=1.0, line=0.016, curl=0.0):
@@ -159,12 +208,12 @@ def hair(m, h, H, L, t):
                            ((-.3, .25, -.38), (-.4, -.2, -.8), .28, .13), ((.28, .25, -.4), (.4, -.2, -.85), .28, .13), ((0, .05, -.5), (0, -.5, -.8), .26, .14)):
             lock(m, at(*a), d(*v), l, r, k)
     elif s == "slick":                                                  # combed straight back, tall and shiny
-        shell(m, h, H, k, 0.33, -0.36, -0.02, 1.02)
-        blob(m, at(0, 0.40, -0.02), (0.47, 0.27, 0.50), k, H @ tilt(-0.18), 0.018, 33, 17)
+        shell(m, h, H, k, 0.42, -0.36, -0.02, 1.02)
+        blob(m, at(0, 0.45, -0.05), (0.46, 0.21, 0.47), k, H @ tilt(-0.18), 0.018, 33, 17)
         for i in range(7):
             x = -0.33 + i * 0.11
             y = 0.50 - 0.9 * x * x
-            lock(m, at(x, y - 0.12, 0.41 - 0.7 * x * x), d(x * 0.3, 0.62, -0.62), 0.42, 0.105, k, 1.0, 0.014)
+            lock(m, at(x, y - 0.05, 0.40 - 0.7 * x * x), d(x * 0.3, 0.62, -0.62), 0.42, 0.105, k, 1.0, 0.014)
             lock(m, at(x * 0.95, y + 0.10, 0.34 - 0.6 * x * x), d(x * 0.1, 0.16, -1), 0.78, 0.115, k, 0.8, 0.014)
         for e in (-1, 1):
             for y in (0.20, 0.05, -0.1):
@@ -236,6 +285,38 @@ def _spec(name, skin, mouth, cheek, lady):
 
 
 HIP = 0.98
+MOODS = ("neutral", "smile", "surprised", "squint", "determined", "blink", "sad", "blush", "laugh", "blank")
+
+
+def slab(m, a, b, side, w, d, k, over=0.0, e=9, bev=0.03, up_uv=0.0):
+    """Rounded block from a to b; side is the direction of its width."""
+    y = unit(b - a)
+    x = unit(side - y * (side @ y))
+    R = np.column_stack((x, y, np.cross(x, y)))
+    L = np.linalg.norm(b - a) + over
+    loft(m, a - y * over / 2, R, [(0, w - bev, d - bev), (bev, w, d), (L - bev, w, d), (L, w - bev, d - bev)], k, e, 45, 0.0, 6)
+    return R
+
+
+def limb(m, a, b, l1, l2, pole, side, w, d, k1, k2, tip=None, tiplen=0.2, wt=None):
+    """Two rigid blocks with a real elbow or knee (never stretches)."""
+    v = b - a
+    n = np.linalg.norm(v)
+    n2 = min(n, (l1 + l2) * 0.999)
+    u = v / max(n, 1e-6)
+    b = a + u * n2
+    c = np.clip((l1 * l1 + n2 * n2 - l2 * l2) / (2 * l1 * n2), -1, 1)
+    p = unit(pole - u * (pole @ u))
+    j = a + u * l1 * c + p * l1 * (1 - c * c) ** 0.5
+    slab(m, a, j, side, w, d, k1, d * 1.15)
+    y = unit(b - j)
+    if tip is None:
+        slab(m, j, b, side, w * 0.985, d * 0.985, k2, d * 1.0)
+        return j, b, y
+    cut = b - y * tiplen
+    slab(m, j - y * d * 0.45, cut, side, w * 0.985, d * 0.985, k2, 0)
+    slab(m, cut - y * 0.02, b, side, (wt or w * 0.93), d * 0.93, tip, 0, bev=0.05)
+    return j, b, y
 
 
 def figure(m, t, L, o, yaw=0.0, turn=0.0, nod=0.0, lean=0.0, bank=0.0, bob=0.0, hands=(None, None), feet=None, expression=None, breathe=True):
@@ -246,7 +327,7 @@ def figure(m, t, L, o, yaw=0.0, turn=0.0, nod=0.0, lean=0.0, bank=0.0, bob=0.0, 
     A = rot(yaw)
     B = A @ roll(bank) @ tilt(lean)
     fat, wide = L.get("fat", 0.0), L.get("wide", 1.0)
-    br = 0.012 * sin(t * 2.3 + ph) if breathe else 0
+    br = 0.006 * sin(t * 2.3 + ph) if breathe else 0
     hip = o + V(0, (HIP + bob) * g, 0)
     P = lambda x, y, z: hip + B @ (V(x, y, z) * g)
     skin = C(L["skin"], SKIN)
@@ -254,72 +335,75 @@ def figure(m, t, L, o, yaw=0.0, turn=0.0, nod=0.0, lean=0.0, bank=0.0, bob=0.0, 
     tk, pk = C(*top), C(*pants)
     sleeve = C(*L.get("sleeve", top))
     lady = L.get("lady", False)
-    w = (0.345 if lady else 0.385) * wide
-    # legs and shoes
+    w = (0.36 if lady else 0.40) * wide * (1 + 0.10 * fat)
+    dep = DEPTH + 0.05 * fat
     kind = L.get("bottom", "pants")
+    lw = w * 0.5 - 0.006
+    sk = C(*L.get("shoes", ("#4a2f27", PLAIN)))
+    legk = pk if kind == "pants" else C(L.get("tights", L["skin"]), SKIN)
     for i, d in enumerate((-1, 1)):
-        f, *Fa = (o + A @ V(0.175 * d * g * max(1, wide * 0.95), 0, 0.02 * d * g),) if feet is None else feet[i]
-        F = (Fa[-1] if Fa and Fa[-1] is not None else A) @ rot(0.16 * d)
-        hipj, ank = P(0.17 * d * wide, 0.03, 0), f + V(0, 0.15 * g, 0) - F @ V(0, 0, 0.03 * g)
-        gap = max(0.0, HIP * g * 0.92 - np.linalg.norm(hipj - ank))
-        knee = (hipj + ank) / 2 + A @ V(0.02 * d, 0, 0.03 + gap * 0.62)
-        if kind == "pants":
-            ax = tube(m, hipj, knee, ank, [r * g for r in (0.185, 0.165, 0.142, 0.135)], pk)[-1]
-            loft(m, ank - ax * 0.07 * g, align(ax), [(0, 0.13 * g, 0.13 * g), (0.02 * g, 0.152 * g, 0.152 * g), (0.10 * g, 0.152 * g, 0.152 * g), (0.115 * g, 0.12 * g, 0.12 * g)], pk, 2.0, 23, 0.016, 6)
-        else:
-            tube(m, hipj, knee, ank, [r * g for r in (0.12, 0.105, 0.09, 0.085)], C(L.get("tights", L["skin"]), SKIN))
-        sh = C(*L.get("shoes", ("#4a2f27", PLAIN)))
-        loft(m, f, F, [(0.0, 0.135 * g, 0.235 * g, 0.075 * g), (0.05 * g, 0.145 * g, 0.245 * g, 0.075 * g), (0.12 * g, 0.13 * g, 0.215 * g, 0.055 * g),
-                       (0.2 * g, 0.10 * g, 0.11 * g, -0.02 * g)], sh, 2.3, 25, 0.018, 8)
-        loft(m, f, F, [(-0.005, 0.152 * g, 0.255 * g, 0.075 * g), (0.05 * g, 0.152 * g, 0.255 * g, 0.075 * g)], C(L.get("sole", "#f3ead8")), 2.3, 25, 0, 3)
+        f, *Fa = (o + A @ V((w * 0.5 + 0.004) * d * g, 0, 0),) if feet is None else feet[i]
+        F = Fa[-1] if Fa and Fa[-1] is not None else A
+        top_, ank = P((w * 0.5 + 0.004) * d, 0.02, 0), f + V(0, 0.17 * g, 0)
+        limb(m, top_, ank, 0.42 * g, 0.42 * g, F @ V(0, 0, 1.0), A @ V(1, 0, 0), lw * g, 0.2 * g, legk, legk)
+        loft(m, f, F, [(0.035 * g, (lw + 0.012) * g, 0.245 * g, 0.03 * g), (0.12 * g, (lw + 0.012) * g, 0.24 * g, 0.03 * g), (0.20 * g, (lw + 0.006) * g, 0.205 * g, 0.0)], sk, 7, 45, 0, 7)
+        loft(m, f, F, [(0.0, (lw + 0.018) * g, 0.255 * g, 0.03 * g), (0.05 * g, (lw + 0.018) * g, 0.255 * g, 0.03 * g)], C(L.get("sole", "#f3ead8")), 7, 45, 0, 3)
         m.soles.append((f, f + F @ V(0, 0, 0.2)))
-    # torso
-    zf = 0.12 * fat
-    s = [(-0.10, w * 0.72, 0.21), (0.0, w * (0.94 + 0.1 * fat), 0.27 + 0.10 * fat, zf * 0.5), (0.28, w * (0.93 + 0.30 * fat) + br, 0.275 + 0.20 * fat + br, zf),
-         (0.55, w * (0.97 + 0.10 * fat) + br, 0.275 + 0.08 * fat + br, zf * 0.4), (0.78, w * 0.98, 0.25), (0.90, w * 0.80, 0.215), (0.97, w * 0.45, 0.16)]
-    scale = lambda q: [tuple(np.array(x) * g) for x in q]
+    sc = lambda q: [tuple(np.array(x) * g) for x in q]
     if kind == "pants":
-        loft(m, hip, B, scale([(-0.15, w * 0.62, 0.17), (-0.06, w * 0.9, 0.25), (0.08, w * (0.96 + 0.13 * fat), 0.278 + 0.11 * fat, zf * 0.6), (0.13, w * (0.96 + 0.15 * fat), 0.28 + 0.12 * fat, zf * 0.7)]), pk, 2.5)
-        s = [(0.05, w * (0.90 + 0.14 * fat), 0.262 + 0.11 * fat, zf * 0.6), (0.085, w * (0.965 + 0.15 * fat) + 0.012, 0.29 + 0.12 * fat, zf * 0.7)] + s[2:]
+        loft(m, hip, B, sc([(-0.03, w - 0.01, dep - 0.02), (0.13, w + 0.002, dep + 0.002)]), pk, 9, 57, 0, 4)
     else:
-        long = L.get("skirt", 0.45)
-        loft(m, hip, B, scale([(-long, w * 1.30, 0.42), (-long * 0.5, w * 1.12, 0.35), (0.05, w * 0.92, 0.27), (0.16, w * 0.88, 0.255)]), pk, 2.1)
-        s = [(0.06, w * 0.93, 0.27)] + [(y, *r) for y, *r in s[2:]]
-        s[1] = (0.28, w * 0.88 + br, 0.255 + br)
-    loft(m, hip, B, scale(s), tk, 2.5)
-    blob(m, P(0, 0.99, 0.0), np.array((0.125, 0.12, 0.12)) * g, skin, B, 0)
-    # head
-    H = A @ rot(turn) @ roll(bank * 1.1 + 0.02 * sin(t * 1.7 + ph)) @ tilt(nod + 0.015 * sin(t * 1.3 + ph))
-    head = P(0, 1.42, 0.03)
-    sp = _spec(L["name"], L["skin"], L.get("mouth", "#7a2f38"), L.get("cheek", "#f28b7d"), lady)
-    who, slot = _material(m, sp, expression or L.get("mood", "smile"))
+        q = L.get("skirt", 0.45)
+        loft(m, hip, B, sc([(-q, w * 1.22, dep * 1.5), (-q * 0.4, w * 1.08, dep * 1.22), (0.13, w + 0.004, dep + 0.004)]), pk, 6, 57, 0, 9)
+    loft(m, hip, B, sc([(0.095, w - 0.012, dep - 0.012), (0.12, w + 0.008, dep + 0.008), (0.5, w + 0.004 + br, dep + 0.004 + br), (0.90, w, dep), (0.95, w - 0.035, dep - 0.03)]), tk, 9, 57, 0, 12)
+    loft(m, P(0, 0.93, 0), B, sc([(0, 0.15, 0.15), (0.12, 0.15, 0.15)]), skin, 2.3, 25, 0, 3)
+    # head: a rounded drum with the face printed on it
+    H = A @ rot(turn) @ roll(bank * 1.1 + 0.015 * sin(t * 1.7 + ph)) @ tilt(nod + 0.012 * sin(t * 1.3 + ph))
+    head = P(0, 1.385, 0.0)
+    mood, *fl = (expression or L.get("mood", "smile")).split("+")
+    pat = 32 + MOODS.index(mood) * 4 + ("shut" in fl) + 2 * ("talk" in fl) + 40 * lady
+    n0 = len(m.v)
     with scaled(m, head, g):
-        _skull(m, head, H, who, sp, slot)
-        for d in (-1, 1):
-            blob(m, head + H @ V(0.505 * d, -0.05, -0.02), (0.06, 0.095, 0.075), skin, H, 0.016, 13, 9)
+        hr = 0.392
+        a = np.linspace(0, pi / 2, 7)
+        ys = np.r_[-0.36 + 0.10 * (1 - np.cos(a)), 0.36 - 0.12 * (1 - np.sin(a))]
+        rs = np.r_[hr - 0.10 * (1 - np.sin(a)), hr - 0.12 * (1 - np.cos(a))]
+        ys, rs = np.r_[-0.36, ys, 0.36], np.r_[0.01, rs, 0.01]
+        th = np.linspace(0, 2 * pi, 65)
+        e = 2.35
+        rr = (np.abs(np.sin(th)) ** e + np.abs(np.cos(th)) ** e) ** (-1 / e)
+        q = np.stack((rs[:, None] * rr * np.sin(th), np.repeat(ys[:, None], 65, 1), rs[:, None] * rr * np.cos(th) * 0.96), 2)
+        m.add(q @ H.T + head, C(L["skin"]) + pat * 32768, uv=q)
+        n1 = len(m.v)
         hair(m, head, H, L, t)
         for x in L.get("wear", ()):
             WEAR[x](m, head, H, L, t)
+        ys_, rs_ = ys[1:-1], rs[1:-1]
+        for v in m.v[n1:]:                                              # fit hair, modelled on a round skull, to the block head
+            p = (v[:, :3] - head) @ H * 0.83 + V(0, 0.012, 0)
+            r = np.hypot(p[:, 0], p[:, 2]) + 1e-6
+            sn, cs = np.abs(p[:, 0] / r), np.abs(p[:, 2] / r)
+            surf = np.interp(p[:, 1], ys_, rs_) * (sn ** e + cs ** e) ** (-1 / e) + 0.012
+            inside = (r < surf + 0.02) & (p[:, 1] < 0.365) & (p[:, 1] > -0.37)
+            depth_ = np.clip(r / surf, 0, 1)
+            r2 = np.where(inside, surf + 0.022 * depth_, r)
+            p[:, [0, 2]] *= (r2 / r)[:, None]
+            low = (r < 0.27) & (p[:, 1] > 0.30) & (p[:, 1] < 0.39)
+            p[:, 1] = np.where(low, 0.385, p[:, 1])
+            moved = np.clip((r2 - r) / 0.05, 0, 1)[:, None]                 # squashed parts face outwards again
+            out = unit(np.stack((p[:, 0], 0.12 + 0 * r, p[:, 2]), 1))
+            out[low] = V(0, 1, 0.2)
+            moved[low] = 1
+            v[:, 3:6] = unit(v[:, 3:6] * (1 - moved) + (out @ H.T) * moved)
+            v[:, :3] = p @ H.T + head
     # arms
+    aw, ad = (0.155 if lady else 0.175) * g, (0.165 if lady else 0.185) * g
     for i, d in enumerate((-1, 1)):
-        sh = P(w * 0.93 * d, 0.775, 0)
-        rest = P((w + 0.17 + 0.09 * fat) * d, 0.09 + 0.012 * sin(t * 2.1 + ph + d), 0.09)
-        q = rest if hands[i] is None else np.asarray(hands[i], float)
-        r = q - sh
-        n = np.linalg.norm(r)
-        reach = 0.86 * g
-        q = sh + r * min(1, reach / max(n, 1e-6))
-        slack = max(0.0, reach - np.linalg.norm(q - sh))
-        elbow = (sh + q) / 2 + B @ V((0.05 + 0.42 * slack) * d, -0.05 - 0.45 * slack, -0.08 - 0.45 * slack)
-        ax = tube(m, sh, elbow, q, [r_ * g for r_ in ((0.135, 0.125, 0.108, 0.1) if not lady else (0.115, 0.108, 0.095, 0.09))], sleeve)
-        blob(m, sh, 0.137 * g if not lady else 0.117 * g, sleeve, B, 0)
-        e = ax[-1]
-        cuff = C(*L.get("cuff", top))
-        m.shape(q - e * 0.045 * g, np.array([0.09, 0.118, 0.118, 0.09]) * g, np.array([0, 0.0, 0.055, 0.055]) * g, cuff, 0, align(e), 19)
-        hc = q + e * 0.075 * g
-        G = align(e)
-        blob(m, hc, np.array((0.1, 0.115, 0.085)) * g, C(*L["gloves"]) if "gloves" in L else skin, G, 0.016, 17, 12)
-        blob(m, hc + B @ V(-0.075 * d, 0.0, 0.06) * g, 0.048 * g, C(*L["gloves"]) if "gloves" in L else skin, B, 0.014, 11, 8)
+        x = w + (0.155 if lady else 0.175) + 0.008
+        sh = P(x * d, 0.80, 0)
+        q = P((x + 0.03) * d, -0.06, 0.03 + 0.012 * sin(t * 1.9 + ph + d)) if hands[i] is None else np.asarray(hands[i], float)
+        hk = C(*L["gloves"]) if "gloves" in L else skin
+        limb(m, sh, q, 0.40 * g, 0.46 * g, B @ V(0.35 * d, -0.35, -1.0), B @ V(1, 0, 0), aw, ad, sleeve, sleeve, hk, 0.2 * g)
     for x in L.get("over", ()):
         OVER[x](m, P, B, L, t, w, g, fat)
     return head, H
@@ -407,13 +491,12 @@ WEAR = dict(moustache=moustache, curled=curled, goatee=goatee, beard=beard, brow
 
 
 # ---------------- things worn on the body ----------------
+DEPTH = 0.225
+
+
 def _front(w, fat, x, y):
-    """Depth of the chest at (x, y), so that details sit on the cloth."""
-    y = np.clip(y, 0.05, 0.95)
-    rx = np.interp(y, [0, .28, .55, .78, .9], [w * (.96 + .12 * fat), w * (.93 + .3 * fat), w * (.97 + .1 * fat), w * .98, w * .8])
-    rz = np.interp(y, [0, .28, .55, .78, .9], [.28 + .1 * fat, .275 + .2 * fat, .275 + .08 * fat, .25, .215])
-    z0 = np.interp(y, [0, .28, .55, .78], [.06 * fat, .12 * fat, .05 * fat, 0])
-    return z0 + rz * max(0.0, 1 - min(1, abs(x) / rx) ** 2.5) ** 0.4
+    """Depth of the chest, so that details sit on the cloth."""
+    return DEPTH + 0.05 * fat
 
 
 def patch(m, P, B, w, fat, pts, k, off=0.012, nx=9, ny=9, g=1, back=False):
@@ -424,7 +507,7 @@ def patch(m, P, B, w, fat, pts, k, off=0.012, nx=9, ny=9, g=1, back=False):
     for i, v in enumerate(np.linspace(0, 1, ny)):
         for j, u in enumerate(np.linspace(0, 1, nx)):
             x, y = pts(u, v)
-            z = _front(w, 0 if back else fat, x, y) + off
+            z = _front(w, fat, x, y) + off
             q[i, j] = P(x * s, y, z * s)
             uv[i, j] = x, y, z
     n = normals(q, False)
@@ -442,11 +525,12 @@ def overalls(m, P, B, L, t, w, g, fat):
     patch(m, P, B, w, fat, lambda u, v: ((u - .5) * lerp(0.66, 0.44, v), 0.08 + 0.55 * v), k, 0.02)
     patch(m, P, B, w, fat, lambda u, v: ((u - .5) * 0.2, 0.40 + 0.14 * v), C(L.get("pocket", "#5e7fae"), DENIM), 0.03, 5, 5)
     gold_ = C("#f0bf4a", METAL)
+    D = _front(w, fat, 0, 0)
     for d in (-1, 1):
-        path = [P(d * 0.17, 0.60, _front(w, fat, 0.17, 0.60) + 0.035)] + [P(d * lerp(0.18, 0.2, v), y, z) for v, (y, z) in enumerate(((0.78, 0.275), (0.905, 0.17), (0.945, 0.02), (0.89, -0.17), (0.70, -0.27)))]
+        path = [P(d * 0.17, y, z) for y, z in ((0.60, D + 0.025), (0.86, D + 0.02), (0.955, D - 0.05), (0.965, 0.0), (0.955, 0.05 - D), (0.86, -D - 0.02), (0.55, -D - 0.02))]
         ribbon(m, path, B[:, 0], 0.042 * g, k)
         button(m, P, B, w, fat, d * 0.17, 0.585, gold_, 0.036)
-    patch(m, P, B, w, 0, lambda u, v: ((u - .5) * 0.5, 0.08 + 0.5 * v), k, 0.02, back=True)
+    patch(m, P, B, w, fat, lambda u, v: ((u - .5) * 0.5, 0.08 + 0.5 * v), k, 0.02, back=True)
 
 
 def ribbon(m, path, side, hw, k, thick=0.012):
@@ -502,10 +586,10 @@ def chain(m, P, B, L, t, w, g, fat):
 
 def hoodie(m, P, B, L, t, w, g, fat):
     k = C(*L["top"])
-    loft(m, P(0, 0.86, -0.06), B, [(0, 0.25 * g, 0.24 * g), (0.07 * g, 0.29 * g, 0.27 * g), (0.15 * g, 0.24 * g, 0.22 * g)], k, 2.1, 33, 0.016, 8)
+    loft(m, P(0, 0.90, -0.02), B, [(0, 0.29 * g, 0.21 * g), (0.05 * g, 0.31 * g, 0.235 * g), (0.12 * g, 0.27 * g, 0.21 * g)], k, 3.0, 41, 0, 8)
     patch(m, P, B, w, fat, lambda u, v: ((u - .5) * lerp(0.46, 0.3, v), 0.13 + 0.17 * v), C(L.get("trim", "#ffffff"), CLOTH) if L.get("pock") else k, 0.022, 7, 5)
     for d in (-1, 1):
-        m.rod(P(0.07 * d, 0.88, 0.225), P(0.075 * d, 0.66 - 0.03 * d, _front(w, fat, 0.075, 0.66) + 0.025), 0.013, C(L.get("trim", "#ffffff")), 0, 7)
+        m.rod(P(0.07 * d, 0.92, 0.23), P(0.075 * d, 0.66 - 0.03 * d, _front(w, fat, 0.075, 0.66) + 0.025), 0.013, C(L.get("trim", "#ffffff")), 0, 7)
         m.ball(P(0.075 * d, 0.65 - 0.03 * d, _front(w, fat, 0.075, 0.65) + 0.025), 0.02, C(L.get("trim", "#ffffff")), n=9, m=6)
     if L.get("logo"):
         for i in range(5):
@@ -525,12 +609,12 @@ def apron(m, P, B, L, t, w, g, fat):
     k = C(L.get("apron", "#fff4df"), CLOTH)
     patch(m, P, B, w, fat, lambda u, v: ((u - .5) * lerp(0.6, 0.38, v), 0.07 + 0.65 * v), k, 0.024 + 0.05 * fat, 15, 15)
     for d in (-1, 1):
-        ribbon(m, [P(d * 0.17, 0.70, _front(w, fat, .17, .7) + 0.03), P(d * 0.17, 0.85, 0.24), P(d * 0.13, 0.95, 0.08)], B[:, 0], 0.026 * g, k)
+        ribbon(m, [P(d * 0.17, 0.70, _front(w, fat, .17, .7) + 0.03), P(d * 0.17, 0.87, _front(w, fat, 0, 0) + 0.02), P(d * 0.17, 0.96, _front(w, fat, 0, 0) - 0.06), P(d * 0.17, 0.965, 0)], B[:, 0], 0.026 * g, k)
 
 
 def scarf(m, P, B, L, t, w, g, fat):
     k = C(L.get("scarf", "#e0506a"), KNIT)
-    loft(m, P(0, 0.88, 0), B, [(0, 0.22, 0.2), (0.06, 0.265, 0.245), (0.14, 0.23, 0.21)], k, 2.0, 31, 0.016, 7)
+    loft(m, P(0, 0.88, 0), B, [(0.02, 0.24, 0.22), (0.07, 0.28, 0.26), (0.15, 0.25, 0.23)], k, 2.0, 31, 0.016, 7)
     loft(m, P(0.13, 0.50, _front(w, fat, .13, .6) + 0.05), B @ roll(0.08), [(0, 0.075, 0.03), (0.4, 0.07, 0.035)], k, 3, 21, 0.014, 5)
 
 
