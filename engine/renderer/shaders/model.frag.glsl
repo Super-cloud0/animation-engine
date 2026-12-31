@@ -84,6 +84,7 @@ float shadow(sampler2DShadow s,vec4 u,float spread,float bias){
     return mix(c/9.,1.,smoothstep(.425,.497,max(abs(p.x-.5),abs(p.y-.5))));
 }
 void main(){
+    uvw=Q;
     slot=(k>=4&&k<=7||k==17)?9*int(seedValue):0;
     v=(k>=4&&k<=7)?palette[slot].x:seedValue;
     mood=int(palette[slot].y);
@@ -162,10 +163,17 @@ void main(){
         if(k==15)col=vec3(.921,.219,.306);
         if(k<=7){
             if(k==4){
+#ifdef SOFTFACE
+                float key=.62+.38*smoothstep(-.9,.2,sweep+.05);
+#else
                 float key=smoothstep(-.49,.32,sweep+.05);
+#endif
                 vec3 shadowTint=mix(vec3(.368,.364,.562),vec3(.432,.302,.459),dawn);
                 vec3 keyTint=mix(vec3(1.09,1.016,.93),vec3(1.19,.996,.76),dawn);
                 float band=smoothstep(.11,.47,Q.y+.04*Q.x+.05*Q.z);
+#ifdef SOFTFACE
+                band=0.;keyTint=mix(vec3(1.07,1.02,.97),vec3(1.1,1.,.88),dawn);shadowTint=vec3(.62,.52,.60);
+#endif
                 col*=mix(shadowTint,keyTint,key)*mix(vec3(1.),vec3(.698,.682,.831),band);
                 col+=vec3(.079,.081,.123)*sat(-n.y)*col;
                 col=mix(col,ink,1.-smoothstep(.042,.104,nv+.034*Q.y));

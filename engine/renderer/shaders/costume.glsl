@@ -119,6 +119,9 @@ vec3 beanFace(vec2 p,vec3 c,float who){
         if(b>.4&&q.y<-.05&&q.y>-.19&&abs(fract((q.x+.6*q.y)*26.)-.5)<.1)c=mix(c,eyeInk,.45);
     }
     float slope=worried?-.38:(mood==1||mood==8)?-.12:mood==4?.43:who==18.?-.22:.19;
+#ifdef SOFTFACE
+    if(mood==1||mood==0)slope=-.10;
+#endif
     if(bar(e,vec2(-.076,.125-.076*slope),vec2(.074,.125+.074*slope))<.015)c=eyeInk;
     if(mood==8){
         if(abs(e.y-.03+7.*e.x*e.x)<.016&&abs(e.x)<.075)c=eyeInk;
