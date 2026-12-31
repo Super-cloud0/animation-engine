@@ -134,10 +134,12 @@ def stack(m, o, floors, seed, w=5.2, d=5.0, yaw=0.0, wobble=1.0, grow=1.0, t=0.0
     return p
 
 
-def cottage(m, o, yaw=0.0, lit=True):
+def cottage(m, o, yaw=0.0, lit=True, part="all"):
     """Dad's house: one honest storey, patched but loved."""
     R = rot(yaw)
     b = lambda p, s, k: box(m, o, R, p, s, k)
+    if part == "roof":
+        return cottage_roof(m, o, R, lit)
     b((0, 1.35, 0), (6.0, 2.7, 4.8), C("#f7e7c6", PLANK)); b((0, 0.12, 0), (6.3, 0.34, 5.1), C("#a89a92", BRICK))
     for x in (-3, 3):
         for z in (-2.4, 2.4):
@@ -153,12 +155,8 @@ def cottage(m, o, yaw=0.0, lit=True):
     for d in (-1, 1):
         m.rod(o + R @ V(0.05 + d * 0.92, 0.2, 3.6), o + R @ V(0.05 + d * 0.92, 2.55, 3.6), 0.075, C("#fff6e6"), 0, 9)
     m.box(o + R @ V(0.05, 2.72, 3.15), V(2.5, 0.14, 1.7), C("#c4483c", ROOF), 0, R @ tilt(0.22))
-    gable(m, o + V(0, 2.7, 0), R, 6.0, 4.8, C("#c4483c", ROOF), C("#f7e7c6", PLANK), 1.75, 0.55)
-    window(m, o, R, 0, 3.45, 2.42, 0.62, 0.62, "#8a5a3c", lit, False)
-    P1 = o + R @ V(1.7, 3.45, -0.4)
-    m.box(P1, V(0.75, 2.1, 0.75), C("#b7694c", BRICK), 0, R); m.box(P1 + V(0, 1.1, 0), V(0.95, 0.2, 0.95), C("#8a4a3a"), 0, R)
-    # a neat patch on the roof
-    m.box(o + R @ V(-1.75, 3.62, 1.1), V(0.9, 0.08, 0.8), C("#6f9fb0", PLANK), 0, R @ roll(0.528) @ rot(0.12))
+    if part == "all":
+        cottage_roof(m, o, R, lit)
     # garden: fence, path, letterbox, bushes, bench
     for x in np.linspace(-4.6, 4.6, 24):
         if abs(x - 0.05) < 0.85:
@@ -179,6 +177,15 @@ def cottage(m, o, yaw=0.0, lit=True):
     loft(m, o + R @ V(1.35, 0.95, 6.45), R, [(0, 0.17, 0.27), (0.2, 0.17, 0.27), (0.34, 0.1, 0.26)], C("#d8593f", METAL), 3, 21, 0.015, 6)
 
 
+def cottage_roof(m, o, R, lit=True):
+    gable(m, o + V(0, 2.7, 0), R, 6.0, 4.8, C("#c4483c", ROOF), C("#f7e7c6", PLANK), 1.75, 0.55)
+    window(m, o, R, 0, 3.45, 2.42, 0.62, 0.62, "#8a5a3c", lit, False)
+    P1 = o + R @ V(1.7, 3.45, -0.4)
+    m.box(P1, V(0.75, 2.1, 0.75), C("#b7694c", BRICK), 0, R); m.box(P1 + V(0, 1.1, 0), V(0.95, 0.2, 0.95), C("#8a4a3a"), 0, R)
+    # a neat patch on the roof
+    m.box(o + R @ V(-1.75, 3.62, 1.1), V(0.9, 0.08, 0.8), C("#6f9fb0", PLANK), 0, R @ roll(0.528) @ rot(0.12))
+
+
 def mayor_tower(m, o, floors, yaw=0.0, crown=True, sway=0.0):
     """Marble, gold and red carpet, straight up through the clouds."""
     R = rot(yaw)
@@ -195,7 +202,7 @@ def mayor_tower(m, o, floors, yaw=0.0, crown=True, sway=0.0):
     for d in (-1, 1):
         m.rod(o + R @ V(d * 0.22, 1.9, 4.24), o + R @ V(d * 0.22, 2.6, 4.24), 0.045, G, 0, 8)
         window(m, o, R, d * 2.5, 2.9, 4.02, 0.85, 2.0, "#f0bf4a", False, False)
-    b((0, 0.90, 5.4), (1.9, 0.05, 2.6), C("#c22233", CLOTH))
+    b((0, 0.90, 4.75), (1.9, 0.05, 1.3), C("#c22233", CLOTH))
     for i in range(3):
         b((0, 0.31 + 0.26 * i, 6.18 - i * 0.4), (1.9, 0.05, 0.75), C("#c22233", CLOTH))
     b((0, 0.05, 9.2), (1.9, 0.05, 5.4), C("#c22233", CLOTH))
@@ -291,14 +298,15 @@ def ground(m):
                 m.box(V(i * 1.9, 0.004, 9 + j * 1.9), V(1.88, 0.01, 1.88), C("#d3c4b2", ROAD))
 
 
-def town(m, home=True, hall=26):
+def town(m, home=True, hall=26, skip=()):
     ground(m)
     if home:
         cottage(m, HOME)
     tall = (5, 8, 4, 11, 6, 9, 3, 12, 7, 5)
     for s in (-1, 1):
         for i in range(6):                                         # dad's side of the street
-            stack(m, V(s * (8.6 + i * 7.0), 0, -8.2 - (i % 2) * 0.8), tall[(i + (s > 0) * 3) % 10], 11 + i * 2 + (s > 0) * 7 + i, 5.4, 5.2)
+            if (s, i) not in skip:
+                stack(m, V(s * (8.6 + i * 7.0), 0, -8.2 - (i % 2) * 0.8), tall[(i + (s > 0) * 3) % 10], 11 + i * 2 + (s > 0) * 7 + i, 5.4, 5.2)
         for i in range(5):                                         # opposite side
             stack(m, V(s * (13.4 + i * 7.2), 0, 11.6 + (i % 2)), tall[(i * 3 + 2 + (s > 0)) % 10], 40 + i * 3 + (s > 0), 5.4, 5.2, pi)
         for i in range(4):                                         # along the square, facing it
@@ -308,11 +316,12 @@ def town(m, home=True, hall=26):
             stack(m, V(s * (18 + i * 7.5), 0, 58 + (i % 3) * 4), tall[(i * 3 + 1) % 10] + 7, 130 + i * 2 + (s > 0), 6, 6, pi, 1.0, detail=0)
         for i in range(8):
             lamp(m, V(s * (5.2 + i * 7.0), 0.04, -2.35)); lamp(m, V(s * (9.5 + i * 7.0), 0.04, 5.6))
-            tree(m, V(s * (5.0 + i * 7.0 + 3.4), 0.04, -3.9), 3.1 + (i % 3) * 0.4, i + (s > 0) * 9, ("#6db35a", "#8cc152", "#5aa36b")[i % 3])
+            if (s, i) not in skip:
+                tree(m, V(s * (5.0 + i * 7.0 + 3.4), 0.04, -3.9), 3.1 + (i % 3) * 0.4, i + (s > 0) * 9, ("#6db35a", "#8cc152", "#5aa36b")[i % 3])
         for i in range(5):
             tree(m, V(s * 7.6, 0, 12 + i * 6.2), 3.6, 30 + i, "#f29fb5" if i % 2 else "#6db35a"); lamp(m, V(s * 6.4, 0, 15 + i * 6.2)); bench(m, V(s * 7.2, 0, 9.4 + i * 6.2 + 5.4), -s * pi / 2)
         tree(m, HOME + V(s * 4.0, 0, 2.2), 3.0, 60 + s, "#f29fb5" if s > 0 else "#6db35a")
-    mayor_tower(m, HALL, hall, pi)
+    mayor_tower(m, HALL, hall, pi, crown=hall > 0)
     # fountain
     F = V(0, 0, 21)
     m.shape(F, [2.6, 2.7, 2.7, 2.35, 2.3], [0, 0.1, 0.62, 0.62, 0.35], C("#f6efe6", MARBLE), 0, np.eye(3), 41); m.shape(F, [2.32, 0.01], [0.46, 0.47], C("#57b7e0", GLASS), 0, np.eye(3), 41)

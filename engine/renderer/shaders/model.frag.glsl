@@ -208,8 +208,8 @@ void main(){
         float sh=1.;
         if(k!=21&&k!=43){
             sh=shadow(shade,solar*vec4(P,1.),.00041,.00063);
-            if(k==20||k==40||k==41||k==44||k==24)
-                sh=min(sh,shadow(actor,localSun*vec4(P,1.),.00156,.00086));
+            if(k==20||k==40||k==41||k==44||k==24||k>=1000)
+                sh=min(sh,shadow(actor,localSun*vec4(P+(k>=1000?.035*n:vec3(0.)),1.),.00156,k>=1000?.0024:.00086));
         }
         if(k==20||k==24||k==40||k==43){
             vec3 cool=mix(vec3(.378,.349,.748),vec3(.231,.309,.824),dawn);

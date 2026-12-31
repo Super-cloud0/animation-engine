@@ -11,7 +11,7 @@ from engine.characters.presets import CharacterSpec
 from engine.core import V, align, lerp, normals, roll, rot, tilt, unit
 
 # surface patterns, decoded in SHADER
-PLAIN, CLOTH, HAIR, PLAID, SKIN, METAL, DENIM, PIN, GLOW, PLANK, BRICK, GLASS, MARBLE, ROOF, GRASS, ROAD, KNIT, LEAF = range(18)
+PLAIN, CLOTH, HAIR, PLAID, SKIN, METAL, DENIM, PIN, GLOW, PLANK, BRICK, GLASS, MARBLE, ROOF, GRASS, ROAD, KNIT, LEAF, NOTE, SCREEN = range(20)
 
 
 def C(hex_, pat=PLAIN):
@@ -60,8 +60,18 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){
     if(pat==15){T*=.92+.16*noise(p.xz*.09)+.07*(hash(floor(p.xz*22.))-.5);}
     if(pat==16)T*=.86+.16*step(0.,sin(q.x*70.+q.z*70.)*sin(q.y*38.));
     if(pat==17)T*=.80+.42*smoothstep(-.6,1.,n.y)+.06*sin(q.x*31.)*sin(q.y*29.+q.z*17.);
+    if(pat==18||pat==19){
+        vec2 u=vec2(q.x+.5,.5-q.y);
+        vec3 paperC=pat==18?vec3(.99,.95,.84):vec3(.86,.10,.13);
+        float ln=pat==18?smoothstep(.04,.0,abs(fract(q.y*7.)-.5)-.46)*.10:0.;
+        T=paperC-ln;
+        u.y=(u.y+float(pat-18))*.5;
+        float vy=(.5-q.y-.42)*2.3+.5;
+        u.y=(clamp(vy,.02,.98)+float(pat-18))*.5;
+        T=mix(T,pat==18?vec3(.55,.05,.08):vec3(1.),texture(signs,vec2((u.x-.5)*1.12+.5,u.y)).r*step(abs(vy-.5),.47)*step(abs(u.x-.5),.44));
+    }
     if(pat>=32){
-        int f=pat-32,lady=f/40;f-=lady*40;int mood=f/4,fl=f-mood*4;
+        int f=pat-32,nob=f/80;f-=nob*80;int lady=f/40;f-=lady*40;int mood=f/4,fl=f-mood*4;
         bool shut=fl==1||fl==3,talk=fl>=2;
         vec3 S=T;vec2 e=vec2(abs(q.x),q.y);float side=q.x<0.?-1.:1.;
         vec3 K=vec3(.09,.06,.10);
@@ -84,7 +94,7 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){
             }
             float sl=mood==4?.55:mood==6?-.50:mood==2?-.12:-.10,by=.128+(mood==2?.035:0.)-(mood==4?.018:0.);
             float bw=lady==1?.009:.014;
-            if(abs(q.y-by-sl*(e.x-.128)+1.1*sq(e.x-.128))<bw&&abs(e.x-.128)<.062)T=K;
+            if(nob==0&&abs(q.y-by-sl*(e.x-.128)+1.1*sq(e.x-.128))<bw&&abs(e.x-.128)<.062)T=K;
             if(talk){
                 float o=.30+.70*abs(sin(tm*11.)*cos(tm*6.3+1.));
                 vec2 u=(q.xy+vec2(0.,.158))*vec2(.92,1.30/o);
@@ -209,7 +219,7 @@ def hair(m, h, H, L, t):
             lock(m, at(*a), d(*v), l, r, k)
     elif s == "slick":                                                  # combed straight back, tall and shiny
         shell(m, h, H, k, 0.42, -0.36, -0.02, 1.02)
-        blob(m, at(0, 0.45, -0.05), (0.46, 0.21, 0.47), k, H @ tilt(-0.18), 0.018, 33, 17)
+        blob(m, at(0, 0.40, -0.03), (0.50, 0.25, 0.51), k, H @ tilt(-0.18), 0.018, 33, 17)
         for i in range(7):
             x = -0.33 + i * 0.11
             y = 0.50 - 0.9 * x * x
@@ -361,7 +371,9 @@ def figure(m, t, L, o, yaw=0.0, turn=0.0, nod=0.0, lean=0.0, bank=0.0, bob=0.0, 
     H = A @ rot(turn) @ roll(bank * 1.1 + 0.015 * sin(t * 1.7 + ph)) @ tilt(nod + 0.012 * sin(t * 1.3 + ph))
     head = P(0, 1.385, 0.0)
     mood, *fl = (expression or L.get("mood", "smile")).split("+")
-    pat = 32 + MOODS.index(mood) * 4 + ("shut" in fl) + 2 * ("talk" in fl) + 40 * lady
+    pat = 32 + MOODS.index(mood) * 4 + ("shut" in fl) + 2 * ("talk" in fl) + 40 * lady + 80 * ("brows" in L.get("wear", ()))
+    if "brow" in L:
+        L = dict(L, brow={"determined": -.62, "surprised": .15, "sad": max(.5, L["brow"]), "laugh": .1}.get(mood, L["brow"]))
     n0 = len(m.v)
     with scaled(m, head, g):
         hr = 0.392
