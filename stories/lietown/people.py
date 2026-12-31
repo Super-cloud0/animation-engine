@@ -141,7 +141,7 @@ def loft(m, o, R, secs, k, e=2.5, n=41, line=0.02, rings=22):
     s, c = np.sin(t), np.cos(t)
     r = (np.abs(s) ** e + np.abs(c) ** e) ** (-1 / e)
     p = np.stack((q[:, :1] * r * s, np.repeat(y[:, None], n, 1), q[:, 1:2] * r * c + q[:, 2:]), 2)
-    cap = lambda ring: np.stack((ring * V(0.55, 1, 0.55), ring * V(0.01, 1, 0.01)))
+    cap = lambda ring: np.stack((ring * V(0.55, 1, 0.55), ring * V(0, 1, 0)))
     p = np.concatenate((cap(p[0])[::-1], p, cap(p[-1])))
     w = p @ R.T + o
     nn = normals(w)
