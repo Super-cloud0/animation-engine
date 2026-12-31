@@ -222,10 +222,10 @@ def song(path, start, length):
     return np.frombuffer(raw, "<f4").astype(float).reshape(-1, 2)
 
 
-def with_songs(base, voice, marks, drop, end, own=False):
+def with_songs(base, voice, marks, drop, end, own=False, name=None):
     """Numbers under the story, MATADORA from its loudest point on dad's last word. Writes songs.wav; False if a song is missing."""
     story, edit = (None, None) if own else (find("numbers"), find("matadora"))
-    dst = HERE / ("own.wav" if own else "songs.wav")
+    dst = HERE / (name or ("own.wav" if own else "songs.wav"))
     dst.unlink(missing_ok=True)
     if not own and not (story and edit):
         return False
@@ -257,7 +257,7 @@ def with_songs(base, voice, marks, drop, end, own=False):
     return True
 
 
-def build(songs_only=False):
+def build(songs_only=False, parts=False):
     print("Mixing the sound, up to a minute...", flush=True)
     raw = json.loads((HERE / "voices" / "words_raw.json").read_text())
     fix = {"eighteenth": "18th", "i": "I", "i'm": "I'm", "i'll": "I'll"}
@@ -344,6 +344,8 @@ def build(songs_only=False):
     for i in (2, 4, 6, 8, 10, 12, 14, 16):
         put(drop + i * BEAT - .16, whoosh(.24, .5), .5)
     dry = out.copy()
+    if parts:
+        return dry, voice, marks, drop, end
     put(drop, boom(1.2, 1.6, 40), .5); put(drop, ph, .36)
     if not with_songs(dry, voice, marks, drop, end):
         print("songs not found (numbers / matadora mp3): only the clean version will be made")
